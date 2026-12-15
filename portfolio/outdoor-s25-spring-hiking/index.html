@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Outdoor S25 봄 산행 컬렉션</title>
+  <link rel="stylesheet" href="./css/common-swiper.css">
+  <link rel="stylesheet" href="./css/aos.css">
+  <link rel="stylesheet" href="./css/swiper-bundle.min.css">
+  <link rel="stylesheet" href="./css/style.css">
+<!-- portfolio-embed-bridge -->
+<script>
+(function(){
+  if (window.parent === window) return;
+
+  var virtualScrollY = 0;
+  var virtualViewportH = 900;
+  var bootTime = Date.now();
+  var nativeGetBCR = Element.prototype.getBoundingClientRect;
+
+  var style = document.createElement('style');
+  style.textContent = [
+    'html,body{overflow:hidden!important;height:auto!important;min-height:0!important;}',
+    'html body .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .pc_sp .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .mb_sp .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .promo-ct_pc .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .promo-ct_mo .sticky-tab.is-fixed .sticky-tab__container{position:fixed!important;top:var(--embed-scroll-y,0px)!important;transition:none!important;}'
+  ].join('');
+  (document.head || document.documentElement).appendChild(style);
+
+  try {
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: function(){ return virtualScrollY; } });
+    Object.defineProperty(window, 'pageYOffset', { configurable: true, get: function(){ return virtualScrollY; } });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, get: function(){ return virtualViewportH; } });
+  } catch (e) {}
+
+  Element.prototype.getBoundingClientRect = function() {
+    var r = nativeGetBCR.call(this);
+    if (!virtualScrollY) return r;
+    if (typeof DOMRect === 'function') {
+      return new DOMRect(r.left, r.top - virtualScrollY, r.width, r.height);
+    }
+    return {
+      left: r.left, right: r.right, x: r.left,
+      top: r.top - virtualScrollY, bottom: r.bottom - virtualScrollY, y: r.top - virtualScrollY,
+      width: r.width, height: r.height
+    };
+  };
+
+  window.scrollTo = function(xOrOpts, y) {
+    var top = 0;
+    var behavior = 'auto';
+    if (typeof xOrOpts === 'object' && xOrOpts !== null) {
+      top = typeof xOrOpts.top === 'number' ? xOrOpts.top : 0;
+      if (xOrOpts.behavior === 'smooth') behavior = 'smooth';
+    } else if (typeof y === 'number') {
+      top = y;
+    }
+    if (top === 0 && (Date.now() - bootTime) < 1200) return;
+    try {
+      window.parent.postMessage({ type: 'PORTFOLIO_SCROLL_TO', top: Math.max(0, top), behavior: behavior }, '*');
+    } catch (e) {}
+  };
+
+  /* Direct smooth-scroll handler for sticky tabs & in-page anchor links */
+  document.addEventListener('click', function(e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!link) return;
+    var href = link.getAttribute('href');
+    if (!href || href.length < 2) return;
+    var targetId = href.substring(1);
+    var targetEl = document.getElementById(targetId);
+    if (!targetEl) return;
+    var rawRect = nativeGetBCR.call(targetEl);
+    if (rawRect.width === 0 && rawRect.height === 0) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var tabRoot = link.closest('.sticky-tab');
+    var tabH = 0;
+    if (tabRoot) {
+      var tabCont = tabRoot.querySelector('.sticky-tab__container');
+      tabH = tabCont ? tabCont.offsetHeight : tabRoot.offsetHeight;
+    }
+    var destTop = Math.max(0, Math.round(rawRect.top - tabH + 2));
+    try {
+      window.parent.postMessage({ type: 'PORTFOLIO_SCROLL_TO', top: destTop, behavior: 'smooth' }, '*');
+    } catch (err) {}
+  }, true);
+
+  function updateEmbedAOS() {
+    var nodes = document.querySelectorAll('[data-aos]');
+    if (!nodes.length) return;
+    var triggerLine = virtualScrollY + virtualViewportH * 0.94;
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!el.classList.contains('aos-init')) el.classList.add('aos-init');
+      if (el.classList.contains('aos-animate')) continue;
+      var rawRect = nativeGetBCR.call(el);
+      if (rawRect.width === 0 && rawRect.height === 0) continue;
+      if (rawRect.top <= triggerLine) {
+        el.classList.add('aos-animate');
+      }
+    }
+  }
+
+  window.addEventListener('message', function(e) {
+    var d = e && e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'PORTFOLIO_PARENT_SCROLL') {
+      var nextY = Math.max(0, Number(d.scrollY) || 0);
+      var nextH = Math.max(300, Number(d.viewportH) || 900);
+      virtualScrollY = nextY;
+      virtualViewportH = nextH;
+      document.documentElement.style.setProperty('--embed-scroll-y', Math.round(virtualScrollY) + 'px');
+      updateEmbedAOS();
+      window.dispatchEvent(new Event('scroll'));
+    }
+  });
+
+  function patchAOS() {
+    if (!window.AOS || window.AOS.__embedPatched) return;
+    window.AOS.init = function(opts) {
+      opts = opts || {};
+      if (document.body) {
+        document.body.setAttribute('data-aos-easing', opts.easing || 'ease');
+        document.body.setAttribute('data-aos-duration', String(opts.duration || 400));
+        document.body.setAttribute('data-aos-delay', String(opts.delay || 0));
+      }
+      document.querySelectorAll('[data-aos]').forEach(function(el) {
+        el.classList.add('aos-init');
+        el.classList.remove('aos-animate');
+      });
+      updateEmbedAOS();
+    };
+    window.AOS.refresh = updateEmbedAOS;
+    window.AOS.refreshHard = updateEmbedAOS;
+    window.AOS.__embedPatched = true;
+  }
+
+  var _aosVal = undefined;
+  try {
+    Object.defineProperty(window, 'AOS', {
+      configurable: true,
+      get: function() { return _aosVal; },
+      set: function(v) { _aosVal = v; patchAOS(); }
+    });
+  } catch (e) {}
+
+  var lastSentH = 0;
+  function sendHeight() {
+    var body = document.body;
+    var docEl = document.documentElement;
+    if (!body || !docEl) return;
+    var h = Math.max(body.scrollHeight, docEl.scrollHeight, body.offsetHeight);
+    if (h > 100 && Math.abs(h - lastSentH) > 2) {
+      lastSentH = h;
+      try { window.parent.postMessage({ type: 'PORTFOLIO_IFRAME_HEIGHT', height: h }, '*'); } catch (e) {}
+    }
+  }
+
+  window.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      try { window.parent.postMessage({ type: 'PORTFOLIO_CLOSE_MODAL' }, '*'); } catch (err) {}
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function() {
+    patchAOS();
+    sendHeight();
+    updateEmbedAOS();
+    if ('ResizeObserver' in window && document.body) {
+      new ResizeObserver(function() { sendHeight(); }).observe(document.body);
+    }
+    document.querySelectorAll('img').forEach(function(img) {
+      if (!img.complete) img.addEventListener('load', sendHeight, { once: true });
+    });
+  });
+
+  window.addEventListener('load', function() {
+    sendHeight();
+    updateEmbedAOS();
+    window.dispatchEvent(new Event('scroll'));
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); window.dispatchEvent(new Event('scroll')); }, 350);
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); }, 1000);
+  });
+
+  window.addEventListener('resize', function() {
+    lastSentH = 0;
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); window.dispatchEvent(new Event('scroll')); }, 120);
+  });
+})();
+</script>
+</head>
+<body>
+  <main class="content-area" role="main">
+    <div class="board-view eventCategory">
+      <div class="display-small-up" style="text-align:center;">
+        <div class="pc_sp">  <div class="inner_sp inner_sp--kv"> <img src="./images/outdoors25springhikingcollection_kv_bg_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="item-wrap" data-aos="fade" data-aos-delay="100" data-aos-once="true"> <img src="./images/outdoors25springhikingcollection_kv_img01_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </div> <div class="video_sp" style="--video-width: 1080; --video-height: 1920;"> <video preload="metadata" autoplay="autoplay" loop="loop" muted="muted" controls="" webkit-playsinline="webkit-playsinline" playsinline="playsinline"> <source src="./videos/outdoors25springhikingcollection_kv_video_250318_v1.mp4"> </video>  </div> </div> <div class="inner_sp inner_sp--cnt01"> <a> <img src="./images/outdoors25springhikingcollection_cnt01_img01_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </a> </div> <div class="inner_sp inner_sp--cnt02 has-ani"> <img src="./images/outdoors25springhikingcollection_cnt02_bg_250320_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="swiper-container"> <div data-aos="fade" data-aos-once="true" class=""> <div class="swiper youngone-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide is-active"> <a> <img src="./images/outdoors25springhikingcollection_cnt02_slide01_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </a> </div> <div class="swiper-slide is-active"> <a class="no"> <img src="./images/outdoors25springhikingcollection_cnt02_slide02_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </a> </div> <div class="swiper-slide is-active"> <a> <img src="./images/outdoors25springhikingcollection_cnt02_slide03_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </a> </div> <div class="swiper-slide is-active"> <a> <img src="./images/outdoors25springhikingcollection_cnt02_slide04_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </a> </div> <div class="swiper-slide is-active"> <a> <img src="./images/outdoors25springhikingcollection_cnt02_slide05_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </a> </div>  </div>   </div> </div> <div class="swiper-pagination"></div> </div> </div> <div class="inner_sp inner_sp--cnt03"> <a> <img src="./images/outdoors25springhikingcollection_cnt03_img01_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </a> </div> <div class="inner_sp inner_sp--cnt04"> <div class="item-wrap item-wrap--left"> <a class="left__item left__item--01 no" data-aos="fade-right" data-aos-delay="100" data-aos-once="false"> <img src="./images/outdoors25springhikingcollection_cnt04_img01_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="deco-button"></div> </a> <a class="left__item left__item--02 no" data-aos="fade-right" data-aos-delay="200" data-aos-once="false"> <img src="./images/outdoors25springhikingcollection_cnt04_img02_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="deco-button"></div> </a> </div> <img src="./images/outdoors25springhikingcollection_cnt04_img03_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" class="center" decoding="async"> <div class="item-wrap item-wrap--right"> <a class="right__item right__item--01" data-aos="fade-left" data-aos-delay="100" data-aos-once="false"> <img src="./images/outdoors25springhikingcollection_cnt04_img04_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="deco-button"></div> </a> <a class="right__item right__item--02" data-aos="fade-left" data-aos-delay="200" data-aos-once="false"> <img src="./images/outdoors25springhikingcollection_cnt04_img05_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="deco-button"></div> </a> </div> </div> <div class="inner_sp inner_sp--cnt05 has-pagenation"> <img src="./images/outdoors25springhikingcollection_cnt05_bg_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="swiper-container swiper-container--left" data-aos="fade-right" data-aos-once="true"> <div class="swiper youngone-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <a><img src="./images/outdoors25springhikingcollection_cnt03_slide01_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"></a> </div> <div class="swiper-slide"> <a class="no"><img src="./images/outdoors25springhikingcollection_cnt03_slide02_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"></a> </div> <div class="swiper-slide"> <a><img src="./images/outdoors25springhikingcollection_cnt03_slide03_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"></a> </div>  </div>   </div> <div class="swiper-pagination"></div> </div> <div class="swiper-container swiper-container--right" data-aos="fade-left" data-aos-once="true"> <div class="swiper youngone-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <a><img src="./images/outdoors25springhikingcollection_cnt03_slide04_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"></a> </div> <div class="swiper-slide"> <a><img src="./images/outdoors25springhikingcollection_cnt03_slide05_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"></a> </div> <div class="swiper-slide"> <a><img src="./images/outdoors25springhikingcollection_cnt03_slide06_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"></a> </div>  </div>   </div> <div class="swiper-pagination"></div> </div> </div> <div class="inner_sp inner_sp--cnt06"> <div class="swiper-container"> <div class="swiper youngone-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="1000" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide swiper-slide--01"> <img src="./images/outdoors25springhikingcollection_cnt06_slide01_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <a> <img src="./images/outdoors25springhikingcollection_cnt06_slide01_item01_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" class="item item--01" decoding="async"> </a> <a> <img src="./images/outdoors25springhikingcollection_cnt06_slide01_item02_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" class="item item--02" decoding="async"> </a> <a class="btn"></a> </div> <div class="swiper-slide swiper-slide--02"> <img src="./images/outdoors25springhikingcollection_cnt06_slide02_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <a class="no"> <img src="./images/outdoors25springhikingcollection_cnt06_slide02_item01_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" class="item item--01" decoding="async"> </a> <a class="no"> <img src="./images/outdoors25springhikingcollection_cnt06_slide02_item02_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" class="item item--02" decoding="async"> </a> <a class="no"> <img src="./images/outdoors25springhikingcollection_cnt06_slide02_item03_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" class="item item--03" decoding="async"> </a> </div> <div class="swiper-slide swiper-slide--03"> <img src="./images/outdoors25springhikingcollection_cnt06_slide03_250319_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <img src="./images/outdoors25springhikingcollection_cnt06_slide03_item01_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" class="item item--01" decoding="async"> <a class="btn btn--01 no"></a> <a class="btn btn--02 no"></a> <a class="btn btn--03"></a> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> </div> </div> <div class="inner_sp inner_sp--cnt07"> <img src="./images/outdoors25springhikingcollection_cnt07_img01_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" data-aos="fade-up" data-aos-once="true" class="" decoding="async"> <div class="item-wrap"> <img src="./images/outdoors25springhikingcollection_cnt07_img02_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" data-aos="fade-right" data-aos-delay="100" data-aos-once="true" class="" decoding="async"> <img src="./images/outdoors25springhikingcollection_cnt07_img03_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" data-aos="fade-left" data-aos-delay="100" data-aos-once="true" class="" decoding="async"> </div> </div> <div class="inner_sp inner_sp--cnt08"> <img src="./images/outdoors25springhikingcollection_cnt08_bg_250319_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="item-wrap"> <img src="./images/outdoors25springhikingcollection_cnt08_img01_250319_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" data-aos="fade-up" data-aos-once="true" class="" decoding="async"> </div> </div> </div>
+      </div>
+
+      <div class="display-small-only" style="text-align:center;">
+        <div class="mb_sp">  <div class="inner_sp inner_sp--kv"> <img src="./images/outdoors25springhikingcollection_kv_bg_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="item-wrap" data-aos="fade" data-aos-once="true"> <img src="./images/outdoors25springhikingcollection_kv_img01_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </div> <div class="video_sp" style="--video-width: 1080; --video-height: 1920;"> <video preload="metadata" autoplay="autoplay" loop="loop" muted="muted" controls="" webkit-playsinline="webkit-playsinline" playsinline="playsinline"> <source src="./videos/outdoors25springhikingcollection_kv_video_250318_v1.mp4"> </video>  </div> </div> <div class="inner_sp inner_sp--cnt01"> <a> <img src="./images/outdoors25springhikingcollection_cnt01_img01_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </a> </div> <div class="inner_sp inner_sp--cnt02 has-ani"> <img src="./images/outdoors25springhikingcollection_cnt02_bg_mb_250320_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="swiper-container"> <div data-aos="fade" data-aos-once="true" class=""> <div class="swiper youngone-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <a> <img src="./images/outdoors25springhikingcollection_cnt02_slide01_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="no"> <img src="./images/outdoors25springhikingcollection_cnt02_slide02_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </a> </div> <div class="swiper-slide"> <a> <img src="./images/outdoors25springhikingcollection_cnt02_slide03_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </a> </div> <div class="swiper-slide"> <a> <img src="./images/outdoors25springhikingcollection_cnt02_slide04_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </a> </div> <div class="swiper-slide"> <a> <img src="./images/outdoors25springhikingcollection_cnt02_slide05_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </a> </div>  </div>   </div> </div> <div class="swiper-pagination"></div> </div> </div> <div class="inner_sp inner_sp--cnt03"> <a> <img src="./images/outdoors25springhikingcollection_cnt03_img01_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> </a> </div> <div class="inner_sp inner_sp--cnt04"> <div class="item-wrap item-wrap--left"> <a class="left__item left__item--01 no" data-aos="fade-up" data-aos-once="false"> <img src="./images/outdoors25springhikingcollection_cnt04_img01_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="deco-button"></div> </a> <a class="left__item left__item--02 no" data-aos="fade-left" data-aos-once="false"> <img src="./images/outdoors25springhikingcollection_cnt04_img02_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="deco-button"></div> </a> </div> <img src="./images/outdoors25springhikingcollection_cnt04_img03_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" class="center" decoding="async"> <div class="item-wrap item-wrap--right"> <a class="right__item right__item--01" data-aos="fade-right" data-aos-once="false"> <img src="./images/outdoors25springhikingcollection_cnt04_img04_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="deco-button"></div> </a> <a class="right__item right__item--02" data-aos="fade-up" data-aos-once="false"> <img src="./images/outdoors25springhikingcollection_cnt04_img05_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="deco-button"></div> </a> </div> </div> <div class="inner_sp inner_sp--cnt05 has-pagenation"> <div class="cnt-box cnt-box--01"> <img src="./images/outdoors25springhikingcollection_cnt05_bg_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="swiper-container swiper-container--left" data-aos="fade-right" data-aos-once="true"> <div class="swiper youngone-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <a><img src="./images/outdoors25springhikingcollection_cnt05_slide01_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"></a> </div> <div class="swiper-slide"> <a class="no"><img src="./images/outdoors25springhikingcollection_cnt05_slide02_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"></a> </div> <div class="swiper-slide"> <a><img src="./images/outdoors25springhikingcollection_cnt05_slide03_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"></a> </div>  </div>   </div> <div class="swiper-pagination"></div> </div> </div> <div class="cnt-box cnt-box--02"> <img src="./images/outdoors25springhikingcollection_cnt05_bg00_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="swiper-container swiper-container--right" data-aos="fade-left" data-aos-once="true"> <div class="swiper youngone-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <a><img src="./images/outdoors25springhikingcollection_cnt05_slide04_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"></a> </div> <div class="swiper-slide"> <a><img src="./images/outdoors25springhikingcollection_cnt05_slide05_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"></a> </div> <div class="swiper-slide"> <a><img src="./images/outdoors25springhikingcollection_cnt05_slide06_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"></a> </div>  </div>   </div> <div class="swiper-pagination"></div> </div> </div> </div> <div class="inner_sp inner_sp--cnt06"> <div class="swiper-container"> <div class="swiper youngone-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="1000" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide swiper-slide--01"> <img src="./images/outdoors25springhikingcollection_cnt06_slide01_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <img src="./images/outdoors25springhikingcollection_cnt06_slide01_item01_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" class="item item--01" decoding="async"> <a class="btn btn--01"></a> <a class="btn btn--02"></a> <a class="btn btn--03"></a> </div> <div class="swiper-slide swiper-slide--02"> <img src="./images/outdoors25springhikingcollection_cnt06_slide02_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <img src="./images/outdoors25springhikingcollection_cnt06_slide02_item01_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" class="item item--01" decoding="async"> <a class="btn btn--01 no"></a> <a class="btn btn--02 no"></a> <a class="btn btn--03 no"></a> </div> <div class="swiper-slide swiper-slide--03"> <img src="./images/outdoors25springhikingcollection_cnt06_slide03_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <img src="./images/outdoors25springhikingcollection_cnt06_slide03_item01_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" class="item item--01" decoding="async"> <a class="btn btn--01 no"></a> <a class="btn btn--02 no"></a> <a class="btn btn--03"></a> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> </div> </div> <div class="inner_sp inner_sp--cnt07"> <img src="./images/outdoors25springhikingcollection_cnt07_img01_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" data-aos="fade-up" data-aos-once="true" class="" decoding="async"> <div class="item-wrap"> <img src="./images/outdoors25springhikingcollection_cnt07_img02_mb_250318_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" data-aos="fade-up" data-aos-once="true" class="" decoding="async"> <img src="./images/outdoors25springhikingcollection_cnt07_img03_mb_250319_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" data-aos="fade-up" data-aos-once="true" class="" decoding="async"> </div> </div> <div class="inner_sp inner_sp--cnt08"> <img src="./images/outdoors25springhikingcollection_cnt08_bg_mb_250319_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" decoding="async"> <div class="item-wrap"> <img src="./images/outdoors25springhikingcollection_cnt08_img01_mb_250319_v1.webp" alt="Outdoor S25 봄 산행 컬렉션" data-aos="fade-up" data-aos-once="true" class="" decoding="async"> </div> </div> </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./js/aos.js"></script>
+  <script src="./js/swiper-bundle.min.js"></script>
+  <script src="./js/promo.js"></script>
+  <script>
+    window.addEventListener("load", () => { if (window.AOS) AOS.refresh(); });
+    window.addEventListener("resize", () => { if (window.AOS) AOS.refresh(); });
+  </script>
+</body>
+</html>

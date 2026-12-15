@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>신우 &amp; 이준의 새학기 준비</title>
+  <link rel="stylesheet" href="./css/common-swiper.css">
+  <link rel="stylesheet" href="./css/aos.css">
+  <link rel="stylesheet" href="./css/style.css">
+<!-- portfolio-embed-bridge -->
+<script>
+(function(){
+  if (window.parent === window) return;
+
+  var virtualScrollY = 0;
+  var virtualViewportH = 900;
+  var bootTime = Date.now();
+  var nativeGetBCR = Element.prototype.getBoundingClientRect;
+
+  var style = document.createElement('style');
+  style.textContent = [
+    'html,body{overflow:hidden!important;height:auto!important;min-height:0!important;}',
+    'html body .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .pc_sp .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .mb_sp .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .promo-ct_pc .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .promo-ct_mo .sticky-tab.is-fixed .sticky-tab__container{position:fixed!important;top:var(--embed-scroll-y,0px)!important;transition:none!important;}'
+  ].join('');
+  (document.head || document.documentElement).appendChild(style);
+
+  try {
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: function(){ return virtualScrollY; } });
+    Object.defineProperty(window, 'pageYOffset', { configurable: true, get: function(){ return virtualScrollY; } });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, get: function(){ return virtualViewportH; } });
+  } catch (e) {}
+
+  Element.prototype.getBoundingClientRect = function() {
+    var r = nativeGetBCR.call(this);
+    if (!virtualScrollY) return r;
+    if (typeof DOMRect === 'function') {
+      return new DOMRect(r.left, r.top - virtualScrollY, r.width, r.height);
+    }
+    return {
+      left: r.left, right: r.right, x: r.left,
+      top: r.top - virtualScrollY, bottom: r.bottom - virtualScrollY, y: r.top - virtualScrollY,
+      width: r.width, height: r.height
+    };
+  };
+
+  window.scrollTo = function(xOrOpts, y) {
+    var top = 0;
+    var behavior = 'auto';
+    if (typeof xOrOpts === 'object' && xOrOpts !== null) {
+      top = typeof xOrOpts.top === 'number' ? xOrOpts.top : 0;
+      if (xOrOpts.behavior === 'smooth') behavior = 'smooth';
+    } else if (typeof y === 'number') {
+      top = y;
+    }
+    if (top === 0 && (Date.now() - bootTime) < 1200) return;
+    try {
+      window.parent.postMessage({ type: 'PORTFOLIO_SCROLL_TO', top: Math.max(0, top), behavior: behavior }, '*');
+    } catch (e) {}
+  };
+
+  /* Direct smooth-scroll handler for sticky tabs & in-page anchor links */
+  document.addEventListener('click', function(e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!link) return;
+    var href = link.getAttribute('href');
+    if (!href || href.length < 2) return;
+    var targetId = href.substring(1);
+    var targetEl = document.getElementById(targetId);
+    if (!targetEl) return;
+    var rawRect = nativeGetBCR.call(targetEl);
+    if (rawRect.width === 0 && rawRect.height === 0) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var tabRoot = link.closest('.sticky-tab');
+    var tabH = 0;
+    if (tabRoot) {
+      var tabCont = tabRoot.querySelector('.sticky-tab__container');
+      tabH = tabCont ? tabCont.offsetHeight : tabRoot.offsetHeight;
+    }
+    var destTop = Math.max(0, Math.round(rawRect.top - tabH + 2));
+    try {
+      window.parent.postMessage({ type: 'PORTFOLIO_SCROLL_TO', top: destTop, behavior: 'smooth' }, '*');
+    } catch (err) {}
+  }, true);
+
+  function updateEmbedAOS() {
+    var nodes = document.querySelectorAll('[data-aos]');
+    if (!nodes.length) return;
+    var triggerLine = virtualScrollY + virtualViewportH * 0.94;
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!el.classList.contains('aos-init')) el.classList.add('aos-init');
+      if (el.classList.contains('aos-animate')) continue;
+      var rawRect = nativeGetBCR.call(el);
+      if (rawRect.width === 0 && rawRect.height === 0) continue;
+      if (rawRect.top <= triggerLine) {
+        el.classList.add('aos-animate');
+      }
+    }
+  }
+
+  window.addEventListener('message', function(e) {
+    var d = e && e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'PORTFOLIO_PARENT_SCROLL') {
+      var nextY = Math.max(0, Number(d.scrollY) || 0);
+      var nextH = Math.max(300, Number(d.viewportH) || 900);
+      virtualScrollY = nextY;
+      virtualViewportH = nextH;
+      document.documentElement.style.setProperty('--embed-scroll-y', Math.round(virtualScrollY) + 'px');
+      updateEmbedAOS();
+      window.dispatchEvent(new Event('scroll'));
+    }
+  });
+
+  function patchAOS() {
+    if (!window.AOS || window.AOS.__embedPatched) return;
+    window.AOS.init = function(opts) {
+      opts = opts || {};
+      if (document.body) {
+        document.body.setAttribute('data-aos-easing', opts.easing || 'ease');
+        document.body.setAttribute('data-aos-duration', String(opts.duration || 400));
+        document.body.setAttribute('data-aos-delay', String(opts.delay || 0));
+      }
+      document.querySelectorAll('[data-aos]').forEach(function(el) {
+        el.classList.add('aos-init');
+        el.classList.remove('aos-animate');
+      });
+      updateEmbedAOS();
+    };
+    window.AOS.refresh = updateEmbedAOS;
+    window.AOS.refreshHard = updateEmbedAOS;
+    window.AOS.__embedPatched = true;
+  }
+
+  var _aosVal = undefined;
+  try {
+    Object.defineProperty(window, 'AOS', {
+      configurable: true,
+      get: function() { return _aosVal; },
+      set: function(v) { _aosVal = v; patchAOS(); }
+    });
+  } catch (e) {}
+
+  var lastSentH = 0;
+  function sendHeight() {
+    var body = document.body;
+    var docEl = document.documentElement;
+    if (!body || !docEl) return;
+    var h = Math.max(body.scrollHeight, docEl.scrollHeight, body.offsetHeight);
+    if (h > 100 && Math.abs(h - lastSentH) > 2) {
+      lastSentH = h;
+      try { window.parent.postMessage({ type: 'PORTFOLIO_IFRAME_HEIGHT', height: h }, '*'); } catch (e) {}
+    }
+  }
+
+  window.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      try { window.parent.postMessage({ type: 'PORTFOLIO_CLOSE_MODAL' }, '*'); } catch (err) {}
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function() {
+    patchAOS();
+    sendHeight();
+    updateEmbedAOS();
+    if ('ResizeObserver' in window && document.body) {
+      new ResizeObserver(function() { sendHeight(); }).observe(document.body);
+    }
+    document.querySelectorAll('img').forEach(function(img) {
+      if (!img.complete) img.addEventListener('load', sendHeight, { once: true });
+    });
+  });
+
+  window.addEventListener('load', function() {
+    sendHeight();
+    updateEmbedAOS();
+    window.dispatchEvent(new Event('scroll'));
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); window.dispatchEvent(new Event('scroll')); }, 350);
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); }, 1000);
+  });
+
+  window.addEventListener('resize', function() {
+    lastSentH = 0;
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); window.dispatchEvent(new Event('scroll')); }, 120);
+  });
+})();
+</script>
+</head>
+<body>
+  <main class="content-area" role="main">
+    <div class="board-view eventCategory">
+      <div class="display-small-up" style="text-align:center;">
+        <div class="promo-ct promo-ct_pc">      <section class="section section_kv"> <img src="./images/kids_new_semester_kv_bg_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <img src="./images/kids_new_semester_kv_tit_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="yo-absolute" data-aos="fade-right" data-aos-delay="100" decoding="async"> <img src="./images/kids_new_semester_kv_img01_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="yo-absolute" data-aos="fade-down" data-aos-delay="200" decoding="async"> <img src="./images/kids_new_semester_kv_img02_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="yo-absolute" data-aos="fade-left" data-aos-delay="300" decoding="async"> </section> <section class="section section_con01"> <img src="./images/kids_new_semester_con01_bg_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <img src="./images/kids_new_semester_con01_text01_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con01-text con01-text--01 yo-absolute" data-aos="fade-right" data-aos-delay="100" decoding="async"> <img src="./images/kids_new_semester_con01_text02_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con01-text con01-text--02 yo-absolute" data-aos="fade-left" data-aos-delay="200" decoding="async"> <ul class="con01-list yo-flex yo-absolute"> <li class="con01-item"> <img src="./images/kids_new_semester_con01_img01_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" data-aos="fade-right" data-aos-delay="100" class="" decoding="async"> </li> <li class="con01-item con01-item--type"> <img src="./images/kids_new_semester_con01_img02_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" data-aos="fade-left" data-aos-delay="200" class="" decoding="async"> </li> </ul>  <a class="btn btn--link btn--bottom"></a> <a class="btn btn--link btn--shoes"></a> <a class="btn btn--link btn--bag-red"></a> <a class="btn btn--link btn--bag-navy"></a>  </section> <section class="section section_con02"> <img src="./images/kids_new_semester_con02_bg_260112_v2.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <img src="./images/kids_new_semester_con02_text01_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con02-text con02-text--01 yo-absolute" data-aos="fade-right" data-aos-delay="100" decoding="async"> <img src="./images/kids_new_semester_con02_text02_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con02-text con02-text--02 yo-absolute" data-aos="fade-right" data-aos-delay="200" decoding="async"> <div class="con02-img yo-absolute"> <img src="./images/kids_new_semester_con02_img01_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" data-aos="fade-up" data-aos-delay="300" class="" decoding="async"> </div>  <a class="btn btn--link btn--top"></a> <a class="btn btn--link btn--bottom"></a> <a class="btn btn--link btn--bag-cream"></a>  </section> <section class="section section_con03"> <img src="./images/kids_new_semester_con03_bg_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <img src="./images/kids_new_semester_con03_text01_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con03-text con03-text--01 yo-absolute" data-aos="fade-up" data-aos-delay="100" decoding="async"> <img src="./images/kids_new_semester_con03_text02_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con03-text con03-text--02 yo-absolute" data-aos="fade-up" data-aos-delay="200" decoding="async"> <div class="con03-img con03-img--01 yo-absolute" data-aos="fade-right" data-aos-delay="300"> <img src="./images/kids_new_semester_con03_img01_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <a class="btn btn--plus btn--bag-blue"></a> <a class="btn btn--plus btn--plus-type btn--bag-red"></a> </div> <div class="con03-img con03-img--02 yo-absolute" data-aos="fade-left" data-aos-delay="400"> <img src="./images/kids_new_semester_con03_img02_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <a class="btn btn--plus btn--bag"></a> </div> <div class="con03-img con03-img--03 yo-absolute" data-aos="fade-up"> <img src="./images/kids_new_semester_con03_img03_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <a class="btn btn--plus btn--hat"></a> <a class="btn btn--plus btn--bag-navy"></a> <a class="btn btn--plus btn--plus-type btn--bag-black"></a> </div> </section> <section class="section section_con04"> <img src="./images/kids_new_semester_con04_bg_260112_v2.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <img src="./images/kids_new_semester_con04_text_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con04-text yo-absolute" data-aos="fade-up" decoding="async"> <div class="con04-img yo-absolute" data-aos="fade-right"> <img src="./images/kids_new_semester_con04_img01_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> </div>  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--set"></a> <a class="btn btn--link btn--bag"></a>  </section> <section class="section section_con05"> <img src="./images/kids_new_semester_con05_bg_260112_v2.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <ul class="con05-list yo-flex yo-absolute"> <li class="con05-item con05-item--01" data-aos="fade-down"> <img src="./images/kids_new_semester_con05_img01_260112_v2.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <img src="./images/kids_new_semester_con05_text02_260112_v2.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con05-item__text con05-item__text--01" decoding="async"> <a class="btn btn--plus btn--bag"></a> </li> <li class="con05-item con05-item--02" data-aos="fade-up"> <img src="./images/kids_new_semester_con05_text01_260112_v2.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con05-item__text con05-item__text--02" decoding="async"> <img src="./images/kids_new_semester_con05_img02_260112_v2.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <a class="btn btn--plus btn--plus-type btn--bag"></a> </li> </ul> </section> <section class="section section_con07"> <img src="./images/kids_new_semester_con07_bg_260113_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <img src="./images/kids_new_semester_con07_tit_260113_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="yo-absolute" data-aos="fade-up" decoding="async"> </section> <section class="section section_con06"> <img src="./images/kids_new_semester_con06_bg_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <img src="./images/kids_new_semester_con06_text_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con06-text yo-absolute" data-aos="fade-up" decoding="async"> </section>   </div>
+      </div>
+
+      <div class="display-small-only" style="text-align:center;">
+        <div class="promo-ct promo-ct_mo">    <section class="section section_kv"> <img src="./images/kids_new_semester_kv_bg_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <img src="./images/kids_new_semester_kv_tit_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="yo-absolute" data-aos="fade-right" data-aos-delay="100" decoding="async"> <img src="./images/kids_new_semester_kv_img01_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="yo-absolute" data-aos="fade-left" data-aos-delay="200" decoding="async"> <img src="./images/kids_new_semester_kv_img02_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="yo-absolute" data-aos="fade-up" data-aos-delay="300" decoding="async"> </section> <section class="section section_con01"> <img src="./images/kids_new_semester_con01_bg_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <ul class="con01-list yo-absolute"> <li class="con01-item"> <img src="./images/kids_new_semester_con01_text01_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con01-item__text con01-item__text--01" data-aos="fade-right" data-aos-delay="100" decoding="async"> <img src="./images/kids_new_semester_con01_img01_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" data-aos="fade-right" data-aos-delay="100" class="" decoding="async"> </li> <li class="con01-item"> <img src="./images/kids_new_semester_con01_text02_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con01-item__text con01-item__text--02" data-aos="fade-left" data-aos-delay="200" decoding="async"> <img src="./images/kids_new_semester_con01_img02_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" data-aos="fade-left" data-aos-delay="200" class="" decoding="async"> </li> </ul>  <a class="btn btn--link btn--bottom"></a> <a class="btn btn--link btn--shoes"></a> <a class="btn btn--link btn--bag-red"></a> <a class="btn btn--link btn--bag-navy"></a>  </section> <section class="section section_con02"> <img src="./images/kids_new_semester_con02_bg_mo_260112_v2.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <img src="./images/kids_new_semester_con02_text01_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con02-text con02-text--01 yo-absolute" data-aos="fade-right" data-aos-delay="100" decoding="async"> <div class="con02-img yo-absolute"> <img src="./images/kids_new_semester_con02_img01_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" data-aos="fade-up" data-aos-delay="300" class="" decoding="async"> </div> <img src="./images/kids_new_semester_con02_text02_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con02-text con02-text--02 yo-absolute" data-aos="fade-right" data-aos-delay="100" decoding="async">  <a class="btn btn--link btn--top"></a> <a class="btn btn--link btn--bottom"></a> <a class="btn btn--link btn--bag-cream"></a>  </section> <section class="section section_con03"> <img src="./images/kids_new_semester_con03_bg_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <ul class="con03-list yo-absolute"> <li class="con03-item"> <img src="./images/kids_new_semester_con03_text01_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con03-item__text con03-item__text--01" data-aos="fade-right" data-aos-delay="100" decoding="async"> <div class="con03-img con03-img--01" data-aos="fade-right" data-aos-delay="100"> <img src="./images/kids_new_semester_con03_img01_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <a class="btn btn--plus btn--bag-blue"></a> <a class="btn btn--plus btn--plus-type btn--bag-red"></a> </div> </li> <li class="con03-item"> <img src="./images/kids_new_semester_con03_text02_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con03-item__text con03-item__text--02" data-aos="fade-left" data-aos-delay="200" decoding="async"> <div class="con03-img con03-img--02" data-aos="fade-left" data-aos-delay="200"> <img src="./images/kids_new_semester_con03_img02_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <a class="btn btn--plus btn--bag"></a> </div> </li> </ul> <div class="con03-img con03-img--03 yo-absolute yo-absolute--bottom" data-aos="fade-left" data-aos-delay="200"> <img src="./images/kids_new_semester_con03_img03_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <a class="btn btn--plus btn--hat"></a> <a class="btn btn--plus btn--bag-navy"></a> <a class="btn btn--plus btn--plus-type btn--bag-black"></a> </div> </section> <section class="section section_con04"> <img src="./images/kids_new_semester_con04_bg_mo_260112_v2.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <img src="./images/kids_new_semester_con04_text_mo_260112_v2.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con04-text yo-absolute" data-aos="fade-up" decoding="async"> <div class="con04-img yo-absolute" data-aos="fade-left"> <img src="./images/kids_new_semester_con04_img01_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> </div>  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--set"></a> <a class="btn btn--link btn--bag"></a>  </section> <section class="section section_con05"> <img src="./images/kids_new_semester_con05_bg_mo_260112_v2.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <ul class="con05-list yo-absolute"> <li class="con05-item con05-item--01"> <img src="./images/kids_new_semester_con05_text01_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con05-item__text con05-item__text--01" data-aos="fade-right" data-aos-delay="100" decoding="async"> <div class="con05-img con05-img--01" data-aos="fade-right" data-aos-delay="100"> <img src="./images/kids_new_semester_con05_img01_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <a class="btn btn--plus btn--bag"></a> </div> </li> <li class="con05-item con05-item--02"> <img src="./images/kids_new_semester_con05_text02_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con05-item__text con05-item__text--02" data-aos="fade-left" data-aos-delay="200" decoding="async"> <div class="con05-img con05-img--02" data-aos="fade-left" data-aos-delay="200"> <img src="./images/kids_new_semester_con05_img02_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <a class="btn btn--plus btn--plus-type btn--bag"></a> </div> </li> </ul> </section> <section class="section section_con07"> <img src="./images/kids_new_semester_con07_bg_mo_260113_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <img src="./images/kids_new_semester_con07_text_mo_260113_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con07-text yo-absolute" data-aos="fade-up" decoding="async"> <div class="swiper-wrap swiper-table swiper-table--01 yo-absolute"> <img src="./images/kids_new_semester_con07_table01_bg_mo_260113_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <div class="swiper youngone-swiper my-custom-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="{'clickable':true,'type':'bullets'}" data-autoplay="{'delay':4000,'disableOnInteraction':false,'reverseDirection':false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr" data-slide-to-clicked-slide="false"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kids_new_semester_con07_table01_item01_mo_260113_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kids_new_semester_con07_table01_item02_mo_260113_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kids_new_semester_con07_table01_item03_mo_260113_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kids_new_semester_con07_table01_item04_mo_260113_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kids_new_semester_con07_table01_item05_mo_260113_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> </div> <div class="swiper-wrap swiper-table swiper-table--02 yo-absolute"> <img src="./images/kids_new_semester_con07_table02_bg_mo_260113_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <div class="swiper youngone-swiper my-custom-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="{'clickable':true,'type':'bullets'}" data-autoplay="{'delay':4000,'disableOnInteraction':false,'reverseDirection':false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr" data-slide-to-clicked-slide="false"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kids_new_semester_con07_table02_item01_mo_260113_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kids_new_semester_con07_table02_item02_mo_260113_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kids_new_semester_con07_table02_item03_mo_260113_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> </div> </section> <section class="section section_con06"> <img src="./images/kids_new_semester_con06_bg_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" decoding="async"> <img src="./images/kids_new_semester_con06_text_mo_260112_v1.webp" alt="신우 &amp; 이준의 새학기 준비​" class="con06-text yo-absolute" data-aos="fade-up" decoding="async"> </section>      </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./js/aos.js"></script>
+  <script src="./js/swiper-bundle.min.js"></script>
+  <script src="./js/promo.js"></script>
+  <script>
+    (function () {
+      function refreshAll() {
+        if (window.AOS) AOS.refresh();
+      }
+      window.addEventListener("load", refreshAll);
+      window.addEventListener("resize", refreshAll);
+    })();
+  </script>
+</body>
+</html>
