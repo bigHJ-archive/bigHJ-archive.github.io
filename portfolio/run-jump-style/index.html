@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Run, Jump, Style!</title>
+  <link rel="stylesheet" href="./css/common-swiper.css">
+  <link rel="stylesheet" href="./css/aos.css">
+  <link rel="stylesheet" href="./css/style.css">
+<!-- portfolio-embed-bridge -->
+<script>
+(function(){
+  if (window.parent === window) return;
+
+  var virtualScrollY = 0;
+  var virtualViewportH = 900;
+  var bootTime = Date.now();
+  var nativeGetBCR = Element.prototype.getBoundingClientRect;
+
+  var style = document.createElement('style');
+  style.textContent = [
+    'html,body{overflow:hidden!important;height:auto!important;min-height:0!important;}',
+    'html body .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .pc_sp .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .mb_sp .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .promo-ct_pc .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .promo-ct_mo .sticky-tab.is-fixed .sticky-tab__container{position:fixed!important;top:var(--embed-scroll-y,0px)!important;transition:none!important;}'
+  ].join('');
+  (document.head || document.documentElement).appendChild(style);
+
+  try {
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: function(){ return virtualScrollY; } });
+    Object.defineProperty(window, 'pageYOffset', { configurable: true, get: function(){ return virtualScrollY; } });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, get: function(){ return virtualViewportH; } });
+  } catch (e) {}
+
+  Element.prototype.getBoundingClientRect = function() {
+    var r = nativeGetBCR.call(this);
+    if (!virtualScrollY) return r;
+    if (typeof DOMRect === 'function') {
+      return new DOMRect(r.left, r.top - virtualScrollY, r.width, r.height);
+    }
+    return {
+      left: r.left, right: r.right, x: r.left,
+      top: r.top - virtualScrollY, bottom: r.bottom - virtualScrollY, y: r.top - virtualScrollY,
+      width: r.width, height: r.height
+    };
+  };
+
+  window.scrollTo = function(xOrOpts, y) {
+    var top = 0;
+    var behavior = 'auto';
+    if (typeof xOrOpts === 'object' && xOrOpts !== null) {
+      top = typeof xOrOpts.top === 'number' ? xOrOpts.top : 0;
+      if (xOrOpts.behavior === 'smooth') behavior = 'smooth';
+    } else if (typeof y === 'number') {
+      top = y;
+    }
+    if (top === 0 && (Date.now() - bootTime) < 1200) return;
+    try {
+      window.parent.postMessage({ type: 'PORTFOLIO_SCROLL_TO', top: Math.max(0, top), behavior: behavior }, '*');
+    } catch (e) {}
+  };
+
+  /* Direct smooth-scroll handler for sticky tabs & in-page anchor links */
+  document.addEventListener('click', function(e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!link) return;
+    var href = link.getAttribute('href');
+    if (!href || href.length < 2) return;
+    var targetId = href.substring(1);
+    var targetEl = document.getElementById(targetId);
+    if (!targetEl) return;
+    var rawRect = nativeGetBCR.call(targetEl);
+    if (rawRect.width === 0 && rawRect.height === 0) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var tabRoot = link.closest('.sticky-tab');
+    var tabH = 0;
+    if (tabRoot) {
+      var tabCont = tabRoot.querySelector('.sticky-tab__container');
+      tabH = tabCont ? tabCont.offsetHeight : tabRoot.offsetHeight;
+    }
+    var destTop = Math.max(0, Math.round(rawRect.top - tabH + 2));
+    try {
+      window.parent.postMessage({ type: 'PORTFOLIO_SCROLL_TO', top: destTop, behavior: 'smooth' }, '*');
+    } catch (err) {}
+  }, true);
+
+  function updateEmbedAOS() {
+    var nodes = document.querySelectorAll('[data-aos]');
+    if (!nodes.length) return;
+    var triggerLine = virtualScrollY + virtualViewportH * 0.94;
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!el.classList.contains('aos-init')) el.classList.add('aos-init');
+      if (el.classList.contains('aos-animate')) continue;
+      var rawRect = nativeGetBCR.call(el);
+      if (rawRect.width === 0 && rawRect.height === 0) continue;
+      if (rawRect.top <= triggerLine) {
+        el.classList.add('aos-animate');
+      }
+    }
+  }
+
+  window.addEventListener('message', function(e) {
+    var d = e && e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'PORTFOLIO_PARENT_SCROLL') {
+      var nextY = Math.max(0, Number(d.scrollY) || 0);
+      var nextH = Math.max(300, Number(d.viewportH) || 900);
+      virtualScrollY = nextY;
+      virtualViewportH = nextH;
+      document.documentElement.style.setProperty('--embed-scroll-y', Math.round(virtualScrollY) + 'px');
+      updateEmbedAOS();
+      window.dispatchEvent(new Event('scroll'));
+    }
+  });
+
+  function patchAOS() {
+    if (!window.AOS || window.AOS.__embedPatched) return;
+    window.AOS.init = function(opts) {
+      opts = opts || {};
+      if (document.body) {
+        document.body.setAttribute('data-aos-easing', opts.easing || 'ease');
+        document.body.setAttribute('data-aos-duration', String(opts.duration || 400));
+        document.body.setAttribute('data-aos-delay', String(opts.delay || 0));
+      }
+      document.querySelectorAll('[data-aos]').forEach(function(el) {
+        el.classList.add('aos-init');
+        el.classList.remove('aos-animate');
+      });
+      updateEmbedAOS();
+    };
+    window.AOS.refresh = updateEmbedAOS;
+    window.AOS.refreshHard = updateEmbedAOS;
+    window.AOS.__embedPatched = true;
+  }
+
+  var _aosVal = undefined;
+  try {
+    Object.defineProperty(window, 'AOS', {
+      configurable: true,
+      get: function() { return _aosVal; },
+      set: function(v) { _aosVal = v; patchAOS(); }
+    });
+  } catch (e) {}
+
+  var lastSentH = 0;
+  function sendHeight() {
+    var body = document.body;
+    var docEl = document.documentElement;
+    if (!body || !docEl) return;
+    var h = Math.max(body.scrollHeight, docEl.scrollHeight, body.offsetHeight);
+    if (h > 100 && Math.abs(h - lastSentH) > 2) {
+      lastSentH = h;
+      try { window.parent.postMessage({ type: 'PORTFOLIO_IFRAME_HEIGHT', height: h }, '*'); } catch (e) {}
+    }
+  }
+
+  window.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      try { window.parent.postMessage({ type: 'PORTFOLIO_CLOSE_MODAL' }, '*'); } catch (err) {}
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function() {
+    patchAOS();
+    sendHeight();
+    updateEmbedAOS();
+    if ('ResizeObserver' in window && document.body) {
+      new ResizeObserver(function() { sendHeight(); }).observe(document.body);
+    }
+    document.querySelectorAll('img').forEach(function(img) {
+      if (!img.complete) img.addEventListener('load', sendHeight, { once: true });
+    });
+  });
+
+  window.addEventListener('load', function() {
+    sendHeight();
+    updateEmbedAOS();
+    window.dispatchEvent(new Event('scroll'));
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); window.dispatchEvent(new Event('scroll')); }, 350);
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); }, 1000);
+  });
+
+  window.addEventListener('resize', function() {
+    lastSentH = 0;
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); window.dispatchEvent(new Event('scroll')); }, 120);
+  });
+})();
+</script>
+</head>
+<body>
+  <main class="content-area" role="main">
+    <div class="board-view eventCategory">
+      <div class="display-small-up" style="text-align:center;">
+        <div class="pc_sp"> <div class="inner_sp inner_sp--kv"> <img src="./images/kidsaprilsnscut_kv_title_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <img src="./images/kidsaprilsnscut_kv_text_250507_v1.webp" alt="Run, Jump, Style!" data-aos="fade-up" class="" decoding="async"> <img src="./images/kidsaprilsnscut_kv_item01_250507_v1.webp" alt="Run, Jump, Style!" class="yo-absolute" decoding="async"> <div class="yo-absolute yo-image02" data-aos="fade-up" data-aos-delay="600"> <img src="./images/kidsaprilsnscut_kv_item02_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="yo-absolute yo-image03" data-aos="fade-left" data-aos-delay="400"> <img src="./images/kidsaprilsnscut_kv_item03_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> </div> <div class="inner_sp inner_sp--con00"> <img src="./images/kidsaprilsnscut_con00_bg_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <img src="./images/kidsaprilsnscut_con00_text_250507_v1.webp" alt="Run, Jump, Style!" class="yo-absolute" data-aos="fade" decoding="async"> </div> <div id="stickyPc"> <div class="sticky-tab" id="stickyTabPc"> <div class="sticky-tab-position"> <div class="sticky-tab__container"> <ul class="sticky-tab__list"> <li class=""> <a href="#section1Pc" data-target="section1Pc" class="sticky-tab__link"><span class="visually-hidden">STYLE 1</span></a> </li><li class=""> <a href="#section2Pc" data-target="section2Pc" class="sticky-tab__link"><span class="visually-hidden">STYLE 2</span></a> </li><li class=""> <a href="#section3Pc" data-target="section3Pc" class="sticky-tab__link"><span class="visually-hidden">STYLE 3</span></a> </li> </ul> </div> </div> </div> </div> <div id="section1Pc" class="inner_sp inner_sp--con01 stickyArea stickyArea--01"> <div class="style-area"> <img src="./images/kidsaprilsnscut_con01_title_250507_v1.webp" alt="Run, Jump, Style!" data-aos="fade" class="" decoding="async"> <img src="./images/kidsaprilsnscut_con01_bg_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <div class="yo-absolute yo-video-wrap"> <div class="video_sp yo-video" style="--video-width: 484; --video-height: 862;"> <video preload="metadata" autoplay="autoplay" loop="loop" muted="muted" controls="" webkit-playsinline="webkit-playsinline" playsinline="playsinline"> <source src="./videos/kidsaprilsnscut_con01_video_250507_v1.mp4"> </video>  <p class="visually-hidden">Run, Jump, Style!</p> </div> </div> <div class="yo-absolute yo-swiper-wrap"> <div class="swiper youngone-swiper yo-swiper yo-swiper--01" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con01_swiper01_slide01_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con01_swiper01_slide02_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con01_swiper01_slide03_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> <div class="swiper youngone-swiper yo-swiper yo-swiper--02" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con01_swiper02_slide01_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con01_swiper02_slide02_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> </div> <div class="yo-btn-wrap"> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> </div> </div> <div class="style-item-area"> <img src="./images/kidsaprilsnscut_con_style_text_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <div class="style-item-wrap"> <div class="swiper youngone-swiper style-item" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con01_style_item01_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con01_style_item02_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con01_style_item03_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con01_style_item04_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div>  </div>   </div> <div class="swiper-button-custom-prev"></div> <div class="swiper-button-custom-next"></div> </div> </div> </div> <div id="section2Pc" class="inner_sp inner_sp--con02 stickyArea stickyArea--02"> <div class="style-area"> <img src="./images/kidsaprilsnscut_con02_title_250507_v1.webp" alt="Run, Jump, Style!" data-aos="fade" class="" decoding="async"> <img src="./images/kidsaprilsnscut_con02_bg_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <div class="video_sp yo-video" style="--video-width: 484; --video-height: 861;"> <video preload="metadata" autoplay="autoplay" loop="loop" muted="muted" controls="" webkit-playsinline="webkit-playsinline" playsinline="playsinline"> <source src="./videos/kidsaprilsnscut_con02_video_250507_v1.mp4"> </video>  <p class="visually-hidden">Run, Jump, Style!</p> </div> <div class="swiper youngone-swiper yo-swiper yo-swiper--01 yo-absolute" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con02_swiper01_slide01_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con02_swiper01_slide02_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> <div class="swiper youngone-swiper yo-swiper yo-swiper--02 yo-absolute" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con02_swiper02_slide01_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con02_swiper02_slide02_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> <div class="swiper youngone-swiper yo-swiper yo-swiper--03 yo-absolute" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con02_swiper03_slide01_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con02_swiper03_slide02_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con02_swiper03_slide03_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> <div class="yo-btn-wrap yo-btn-wrap--01"> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> </div> <div class="yo-btn-wrap yo-btn-wrap--02"> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> </div> </div> <div class="style-item-area"> <img src="./images/kidsaprilsnscut_con_style_text_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <div class="style-item-wrap"> <div class="swiper youngone-swiper style-item" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item01_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item02_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item03_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item04_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item05_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item06_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item07_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item08_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item09_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div>  </div>   </div> <div class="swiper-button-custom-prev"></div> <div class="swiper-button-custom-next"></div> </div> </div> </div> <div id="section3Pc" class="inner_sp inner_sp--con03 stickyArea stickyArea--03"> <div class="style-area"> <img src="./images/kidsaprilsnscut_con03_title_250507_v1.webp" alt="Run, Jump, Style!" data-aos="fade" class="" decoding="async"> <img src="./images/kidsaprilsnscut_con03_bg_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <div class="yo-absolute yo-video-wrap"> <div class="video_sp yo-video" style="--video-width: 484; --video-height: 861;"> <video preload="metadata" autoplay="autoplay" loop="loop" muted="muted" controls="" webkit-playsinline="webkit-playsinline" playsinline="playsinline"> <source src="./videos/kidsaprilsnscut_con03_video_250507_v1.mp4"> </video>  <p class="visually-hidden">Run, Jump, Style!</p> </div> </div> <div class="swiper youngone-swiper yo-swiper yo-swiper--01 yo-absolute" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con03_swiper01_slide01_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <a class="yo-btn yo-btn--type03 yo-btn--01"></a> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con03_swiper01_slide02_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <a class="yo-btn yo-btn--type03 yo-btn--02"></a> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> <div class="swiper youngone-swiper yo-swiper yo-swiper--02 yo-absolute" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con03_swiper02_slide01_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con03_swiper02_slide02_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con03_swiper02_slide03_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> <div class="swiper youngone-swiper yo-swiper yo-swiper--03 yo-absolute" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con03_swiper03_slide01_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con03_swiper03_slide02_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> <div class="yo-btn-wrap yo-btn-wrap--01"> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> </div> <div class="yo-btn-wrap yo-btn-wrap--02"> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> </div> </div> <div class="style-item-area"> <img src="./images/kidsaprilsnscut_con_style_text_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <div class="style-item-wrap"> <div class="swiper youngone-swiper style-item" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con03_style_item01_250509_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con03_style_item02_250509_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con03_style_item03_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con03_style_item04_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con03_style_item05_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div>  </div>   </div> <div class="swiper-button-custom-prev"></div> <div class="swiper-button-custom-next"></div> </div> </div> </div> <div id="stickyEndPc"></div> </div>
+      </div>
+
+      <div class="display-small-only" style="text-align:center;">
+        <div class="mb_sp"> <div class="inner_sp inner_sp--kv"> <img src="./images/kidsaprilsnscut_kv_item01_mb_250507_v1.webp" alt="Run, Jump, Style!" class="yo-absolute" data-aos="fade-left" decoding="async"> <div class="yo-image01"> <img src="./images/kidsaprilsnscut_kv_title_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="yo-absolute yo-image02" data-aos="fade-up" data-aos-delay="600"> <img src="./images/kidsaprilsnscut_kv_item02_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <img src="./images/kidsaprilsnscut_kv_item03_mb_250507_v1.webp" alt="Run, Jump, Style!" class="yo-absolute" data-aos="fade" data-aos-delay="400" decoding="async"> </div> <div class="inner_sp inner_sp--con00"> <img src="./images/kidsaprilsnscut_con00_bg_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <img src="./images/kidsaprilsnscut_con00_text_mb_250507_v1.webp" alt="Run, Jump, Style!" class="yo-absolute" data-aos="fade" decoding="async"> </div> <div id="stickyMb"> <div class="sticky-tab" id="stickyTabMb"> <div class="sticky-tab-position"> <div class="sticky-tab__container"> <ul class="sticky-tab__list"> <li class=""> <a href="#section1Mb" data-target="section1Mb" class="sticky-tab__link"><span class="visually-hidden">STYLE 1</span></a> </li><li class=""> <a href="#section2Mb" data-target="section2Mb" class="sticky-tab__link"><span class="visually-hidden">STYLE 2</span></a> </li><li class=""> <a href="#section3Mb" data-target="section3Mb" class="sticky-tab__link"><span class="visually-hidden">STYLE 3</span></a> </li> </ul> </div> </div> </div> </div> <div id="section1Mb" class="inner_sp inner_sp--con01 stickyArea stickyArea--01"> <div class="style-area"> <img src="./images/kidsaprilsnscut_con01_title_mb_250507_v1.webp" alt="Run, Jump, Style!" data-aos="fade" class="" decoding="async"> <img src="./images/kidsaprilsnscut_con01_bg_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <div class="yo-absolute"> <div class="yo-video-wrap"> <div class="video_sp yo-video" style="--video-width: 484; --video-height: 862;"> <video preload="metadata" autoplay="autoplay" loop="loop" muted="muted" controls="" webkit-playsinline="webkit-playsinline" playsinline="playsinline"> <source src="./videos/kidsaprilsnscut_con01_video_250507_v1.mp4"> </video>  <p class="visually-hidden">Run, Jump, Style!</p> </div> </div> <div class="yo-btn-wrap"> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> </div> <div class="swiper youngone-swiper yo-swiper yo-swiper--01" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con01_swiper01_slide01_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con01_swiper01_slide02_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con01_swiper01_slide03_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> <div class="swiper youngone-swiper yo-swiper yo-swiper--02" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con01_swiper02_slide01_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con01_swiper02_slide02_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> </div> </div> <div class="style-item-area"> <img src="./images/kidsaprilsnscut_con_style_text_250507_v1(1).webp" alt="Run, Jump, Style!" decoding="async"> <div class="swiper youngone-swiper style-item" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;progressbar&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con01_style_item01_250507_v1(1).webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con01_style_item02_250507_v1(1).webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con01_style_item03_250507_v1(1).webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con01_style_item04_250507_v1(1).webp" alt="Run, Jump, Style!" decoding="async"> </a> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> </div> </div> <div id="section2Mb" class="inner_sp inner_sp--con02 stickyArea stickyArea--02"> <div class="style-area"> <img src="./images/kidsaprilsnscut_con02_title_mb_250507_v1.webp" alt="Run, Jump, Style!" data-aos="fade" class="" decoding="async"> <img src="./images/kidsaprilsnscut_con02_bg_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <div class="yo-absolute"> <div class="swiper youngone-swiper yo-swiper yo-swiper--01" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con02_swiper01_slide01_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con02_swiper01_slide02_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> <div class="yo-btn-wrap"> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> </div> <div class="swiper youngone-swiper yo-swiper yo-swiper--02" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con02_swiper02_slide01_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con02_swiper02_slide02_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con02_swiper02_slide03_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> <div class="yo-btn-wrap"> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> </div> <div class="swiper youngone-swiper yo-swiper yo-swiper--03" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con02_swiper03_slide01_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con02_swiper03_slide02_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> <div class="video_sp yo-video" style="--video-width: 484; --video-height: 862;"> <video preload="metadata" autoplay="autoplay" loop="loop" muted="muted" controls="" webkit-playsinline="webkit-playsinline" playsinline="playsinline"> <source src="./videos/kidsaprilsnscut_con02_video_250507_v1.mp4"> </video>  <p class="visually-hidden">Run, Jump, Style!</p> </div> </div> </div> <div class="style-item-area"> <img src="./images/kidsaprilsnscut_con_style_text_250507_v1(1).webp" alt="Run, Jump, Style!" decoding="async"> <div class="swiper youngone-swiper style-item" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;progressbar&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item01_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item02_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item03_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item04_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item05_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item06_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item07_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item08_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con02_style_item09_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> </div> </div> <div id="section3Mb" class="inner_sp inner_sp--con03 stickyArea stickyArea--03"> <div class="style-area"> <img src="./images/kidsaprilsnscut_con03_title_mb_250507_v1.webp" alt="Run, Jump, Style!" data-aos="fade" class="" decoding="async"> <img src="./images/kidsaprilsnscut_con03_bg_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <div class="yo-absolute"> <div class="yo-video-wrap"> <div class="video_sp yo-video" style="--video-width: 484; --video-height: 862;"> <video preload="metadata" autoplay="autoplay" loop="loop" muted="muted" controls="" webkit-playsinline="webkit-playsinline" playsinline="playsinline"> <source src="./videos/kidsaprilsnscut_con03_video_250507_v1.mp4"> </video>  <p class="visually-hidden">Run, Jump, Style!</p> </div> </div> <div class="swiper youngone-swiper yo-swiper yo-swiper--01" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con03_swiper01_slide01_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <a class="yo-product-btn yo-product-btn--01"></a> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con03_swiper01_slide02_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> <a class="yo-product-btn yo-product-btn--02"></a> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> <div class="swiper youngone-swiper yo-swiper yo-swiper--02" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con03_swiper02_slide01_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con03_swiper02_slide02_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con03_swiper02_slide03_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> <div class="yo-btn-wrap"> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> </div> <div class="swiper youngone-swiper yo-swiper yo-swiper--03" data-direction="horizontal" data-space-between="1" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con03_swiper03_slide01_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div> <div class="swiper-slide"> <img src="./images/kidsaprilsnscut_con03_swiper03_slide02_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> <div class="yo-btn-wrap"> <a class="yo-btn yo-btn--type01"></a> <a class="yo-btn yo-btn--type01"></a> </div> </div> </div> <div class="style-item-area"> <img src="./images/kidsaprilsnscut_con_style_text_250507_v1(1).webp" alt="Run, Jump, Style!" decoding="async"> <div class="swiper youngone-swiper style-item" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;progressbar&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr"> <div class="swiper-wrapper">  <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con03_style_item01_mb_250509_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con03_style_item02_mb_250509_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con03_style_item03_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con03_style_item04_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div> <div class="swiper-slide"> <a class="yo-btn yo-btn--type02"> <img src="./images/kidsaprilsnscut_con03_style_item05_mb_250507_v1.webp" alt="Run, Jump, Style!" decoding="async"> </a> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> </div> </div> <div id="stickyEndMb"></div>   </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./js/aos.js"></script>
+  <script src="./js/swiper-bundle.min.js"></script>
+  <script src="./js/promo.js"></script>
+  <script>
+    (function () {
+      function refreshAll() {
+        if (window.AOS) AOS.refresh();
+        if (window.__stickyTabs) {
+          window.__stickyTabs.forEach(function (st) {
+            if (st && typeof st.updateHeights === "function") st.updateHeights();
+            if (st && typeof st.update === "function") st.update();
+          });
+        }
+      }
+      window.addEventListener("load", refreshAll);
+      window.addEventListener("resize", refreshAll);
+    })();
+  </script>
+</body>
+</html>

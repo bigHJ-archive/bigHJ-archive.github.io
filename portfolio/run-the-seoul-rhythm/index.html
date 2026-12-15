@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>RUN THE SEOUL RHYTHM</title>
+  <link rel="stylesheet" href="./css/common-swiper.css">
+  <link rel="stylesheet" href="./css/aos.css">
+  <link rel="stylesheet" href="./css/style.css">
+<!-- portfolio-embed-bridge -->
+<script>
+(function(){
+  if (window.parent === window) return;
+
+  var virtualScrollY = 0;
+  var virtualViewportH = 900;
+  var bootTime = Date.now();
+  var nativeGetBCR = Element.prototype.getBoundingClientRect;
+
+  var style = document.createElement('style');
+  style.textContent = [
+    'html,body{overflow:hidden!important;height:auto!important;min-height:0!important;}',
+    'html body .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .pc_sp .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .mb_sp .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .promo-ct_pc .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .promo-ct_mo .sticky-tab.is-fixed .sticky-tab__container{position:fixed!important;top:var(--embed-scroll-y,0px)!important;transition:none!important;}'
+  ].join('');
+  (document.head || document.documentElement).appendChild(style);
+
+  try {
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: function(){ return virtualScrollY; } });
+    Object.defineProperty(window, 'pageYOffset', { configurable: true, get: function(){ return virtualScrollY; } });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, get: function(){ return virtualViewportH; } });
+  } catch (e) {}
+
+  Element.prototype.getBoundingClientRect = function() {
+    var r = nativeGetBCR.call(this);
+    if (!virtualScrollY) return r;
+    if (typeof DOMRect === 'function') {
+      return new DOMRect(r.left, r.top - virtualScrollY, r.width, r.height);
+    }
+    return {
+      left: r.left, right: r.right, x: r.left,
+      top: r.top - virtualScrollY, bottom: r.bottom - virtualScrollY, y: r.top - virtualScrollY,
+      width: r.width, height: r.height
+    };
+  };
+
+  window.scrollTo = function(xOrOpts, y) {
+    var top = 0;
+    var behavior = 'auto';
+    if (typeof xOrOpts === 'object' && xOrOpts !== null) {
+      top = typeof xOrOpts.top === 'number' ? xOrOpts.top : 0;
+      if (xOrOpts.behavior === 'smooth') behavior = 'smooth';
+    } else if (typeof y === 'number') {
+      top = y;
+    }
+    if (top === 0 && (Date.now() - bootTime) < 1200) return;
+    try {
+      window.parent.postMessage({ type: 'PORTFOLIO_SCROLL_TO', top: Math.max(0, top), behavior: behavior }, '*');
+    } catch (e) {}
+  };
+
+  /* Direct smooth-scroll handler for sticky tabs & in-page anchor links */
+  document.addEventListener('click', function(e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!link) return;
+    var href = link.getAttribute('href');
+    if (!href || href.length < 2) return;
+    var targetId = href.substring(1);
+    var targetEl = document.getElementById(targetId);
+    if (!targetEl) return;
+    var rawRect = nativeGetBCR.call(targetEl);
+    if (rawRect.width === 0 && rawRect.height === 0) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var tabRoot = link.closest('.sticky-tab');
+    var tabH = 0;
+    if (tabRoot) {
+      var tabCont = tabRoot.querySelector('.sticky-tab__container');
+      tabH = tabCont ? tabCont.offsetHeight : tabRoot.offsetHeight;
+    }
+    var destTop = Math.max(0, Math.round(rawRect.top - tabH + 2));
+    try {
+      window.parent.postMessage({ type: 'PORTFOLIO_SCROLL_TO', top: destTop, behavior: 'smooth' }, '*');
+    } catch (err) {}
+  }, true);
+
+  function updateEmbedAOS() {
+    var nodes = document.querySelectorAll('[data-aos]');
+    if (!nodes.length) return;
+    var triggerLine = virtualScrollY + virtualViewportH * 0.94;
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!el.classList.contains('aos-init')) el.classList.add('aos-init');
+      if (el.classList.contains('aos-animate')) continue;
+      var rawRect = nativeGetBCR.call(el);
+      if (rawRect.width === 0 && rawRect.height === 0) continue;
+      if (rawRect.top <= triggerLine) {
+        el.classList.add('aos-animate');
+      }
+    }
+  }
+
+  window.addEventListener('message', function(e) {
+    var d = e && e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'PORTFOLIO_PARENT_SCROLL') {
+      var nextY = Math.max(0, Number(d.scrollY) || 0);
+      var nextH = Math.max(300, Number(d.viewportH) || 900);
+      virtualScrollY = nextY;
+      virtualViewportH = nextH;
+      document.documentElement.style.setProperty('--embed-scroll-y', Math.round(virtualScrollY) + 'px');
+      updateEmbedAOS();
+      window.dispatchEvent(new Event('scroll'));
+    }
+  });
+
+  function patchAOS() {
+    if (!window.AOS || window.AOS.__embedPatched) return;
+    window.AOS.init = function(opts) {
+      opts = opts || {};
+      if (document.body) {
+        document.body.setAttribute('data-aos-easing', opts.easing || 'ease');
+        document.body.setAttribute('data-aos-duration', String(opts.duration || 400));
+        document.body.setAttribute('data-aos-delay', String(opts.delay || 0));
+      }
+      document.querySelectorAll('[data-aos]').forEach(function(el) {
+        el.classList.add('aos-init');
+        el.classList.remove('aos-animate');
+      });
+      updateEmbedAOS();
+    };
+    window.AOS.refresh = updateEmbedAOS;
+    window.AOS.refreshHard = updateEmbedAOS;
+    window.AOS.__embedPatched = true;
+  }
+
+  var _aosVal = undefined;
+  try {
+    Object.defineProperty(window, 'AOS', {
+      configurable: true,
+      get: function() { return _aosVal; },
+      set: function(v) { _aosVal = v; patchAOS(); }
+    });
+  } catch (e) {}
+
+  var lastSentH = 0;
+  function sendHeight() {
+    var body = document.body;
+    var docEl = document.documentElement;
+    if (!body || !docEl) return;
+    var h = Math.max(body.scrollHeight, docEl.scrollHeight, body.offsetHeight);
+    if (h > 100 && Math.abs(h - lastSentH) > 2) {
+      lastSentH = h;
+      try { window.parent.postMessage({ type: 'PORTFOLIO_IFRAME_HEIGHT', height: h }, '*'); } catch (e) {}
+    }
+  }
+
+  window.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      try { window.parent.postMessage({ type: 'PORTFOLIO_CLOSE_MODAL' }, '*'); } catch (err) {}
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function() {
+    patchAOS();
+    sendHeight();
+    updateEmbedAOS();
+    if ('ResizeObserver' in window && document.body) {
+      new ResizeObserver(function() { sendHeight(); }).observe(document.body);
+    }
+    document.querySelectorAll('img').forEach(function(img) {
+      if (!img.complete) img.addEventListener('load', sendHeight, { once: true });
+    });
+  });
+
+  window.addEventListener('load', function() {
+    sendHeight();
+    updateEmbedAOS();
+    window.dispatchEvent(new Event('scroll'));
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); window.dispatchEvent(new Event('scroll')); }, 350);
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); }, 1000);
+  });
+
+  window.addEventListener('resize', function() {
+    lastSentH = 0;
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); window.dispatchEvent(new Event('scroll')); }, 120);
+  });
+})();
+</script>
+</head>
+<body>
+  <main class="content-area" role="main">
+    <div class="board-view eventCategory">
+      <div class="display-small-up" style="text-align:center;">
+        <div class="promo-ct promo-ct_pc">      <section class="section section_kv"> <img src="./images/white_label_run_kv_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <img src="./images/white_label_run_kv_text01_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" class="w-960 yo-absolute" data-aos="fade-right" decoding="async"> <img src="./images/white_label_run_kv_text02_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" class="w-960 yo-absolute yo-absolute--right" data-aos="fade-left" decoding="async"> </section> <section class="section section_con01"> <img src="./images/white_label_run_con01_bg_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <div class="text-box text-box--left yo-absolute" data-aos="fade-right"> <img src="./images/white_label_run_con01_text01_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> </div> <div class="text-box text-box--right yo-absolute yo-absolute--right" data-aos="fade-left"> <img src="./images/white_label_run_con01_text02_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> </div> <div class="img-box yo-absolute"> <img src="./images/white_label_run_con01_img_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--jacket-left"></a> <a class="btn btn--plus btn--jacket-right"></a> <a class="btn btn--plus btn--pants"></a> <a class="btn btn--plus btn--shoes"></a> </div> </section> <section class="section section_con02"> <img src="./images/white_label_run_con02_bg_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <img src="./images/white_label_run_con02_tit_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" class="yo-absolute" data-aos="fade-up" decoding="async"> <div class="swiper-wrap swiper-con02 yo-absolute"> <div class="swiper youngone-swiper my-custom-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{'delay':4000,'disableOnInteraction':false,'reverseDirection':false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr" data-slide-to-clicked-slide="false"> <div class="swiper-wrapper">  <div class="swiper-slide swiper-slide--01"> <img src="./images/white_label_run_con02_slide_img01_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--hat"></a> <a class="btn btn--plus btn--tee"></a> <a class="btn btn--plus btn--shoes"></a> </div> <div class="swiper-slide swiper-slide--02"> <img src="./images/white_label_run_con02_slide_img02_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--jacket"></a> </div> <div class="swiper-slide swiper-slide--03"> <img src="./images/white_label_run_con02_slide_img03_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--leg no"></a> <a class="btn btn--plus btn--pants"></a> <a class="btn btn--plus btn--shoes"></a> </div>  </div>   </div> </div> <div class="img-box img-box--01 yo-absolute" data-aos="fade-right"> <img src="./images/white_label_run_con02_img01_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> </div> <div class="img-box img-box--02 yo-absolute yo-absolute--bottom" data-aos="fade"> <img src="./images/white_label_run_con02_img02_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> </div> <div class="img-box img-box--03 yo-absolute yo-absolute--bottom" data-aos="fade-down"> <img src="./images/white_label_run_con02_img03_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> </div> <div class="img-box img-box--04 yo-absolute yo-absolute--bottom"> <img src="./images/white_label_run_con02_img04_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" data-aos="flip-right" class="" decoding="async"> </div> </section> <section class="section section_con03"> <img src="./images/white_label_run_con03_bg_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <img src="./images/white_label_run_con03_tit_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" class="yo-absolute" data-aos="fade-up" decoding="async"> <div class="swiper-wrap swiper-con03__slide swiper-con03__slide--top yo-absolute yo-absolute--right"> <div class="swiper youngone-swiper my-custom-swiper swiper-rtl" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{'delay':4000,'disableOnInteraction':false,'reverseDirection':false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="rtl" data-slide-to-clicked-slide="false"> <div class="swiper-wrapper">  <div class="swiper-slide swiper-slide--01"> <img src="./images/white_label_run_con03_slide_img01_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--jacket"></a> <a class="btn btn--plus btn--skirt no"></a> </div> <div class="swiper-slide swiper-slide--02"> <img src="./images/white_label_run_con03_slide_img02_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--jacket"></a> <a class="btn btn--plus btn--tee"></a> <a class="btn btn--plus btn--pants"></a> </div> <div class="swiper-slide swiper-slide--03"> <img src="./images/white_label_run_con03_slide_img03_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--shoes-left"></a> <a class="btn btn--plus btn--shoes-right"></a> </div>  </div>   </div> </div> <div class="swiper-wrap swiper-con03__slide swiper-con03__slide--center yo-absolute"> <div class="swiper youngone-swiper my-custom-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{'delay':4000,'disableOnInteraction':false,'reverseDirection':false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr" data-slide-to-clicked-slide="false"> <div class="swiper-wrapper">  <div class="swiper-slide swiper-slide--01"> <img src="./images/white_label_run_con03_slide_img04_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--slvls no"></a> </div> <div class="swiper-slide swiper-slide--02"> <img src="./images/white_label_run_con03_slide_img05_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--slvls"></a> <a class="btn btn--plus btn--shoes"></a> </div>  </div>   </div> </div> <div class="swiper-wrap swiper-con03__slide swiper-con03__slide--bottom yo-absolute yo-absolute--bottom"> <div class="swiper youngone-swiper my-custom-swiper swiper-rtl" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{'delay':4000,'disableOnInteraction':false,'reverseDirection':false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="rtl" data-slide-to-clicked-slide="false"> <div class="swiper-wrapper">  <div class="swiper-slide swiper-slide--01"> <img src="./images/white_label_run_con03_slide_img06_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--plus-red btn--tee"></a> <a class="btn btn--plus btn--plus-red btn--pants"></a> </div> <div class="swiper-slide swiper-slide--02"> <img src="./images/white_label_run_con03_slide_img07_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--plus-red btn--slvls"></a> </div>  </div>   </div> </div> <div class="img-box yo-absolute yo-absolute--bottom" data-aos="fade-up"> <img src="./images/white_label_run_con03_img01_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--plus-red btn--pants"></a> </div> </section> <section class="section section_con04"> <img src="./images/white_label_run_con04_bg_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <img src="./images/white_label_run_con04_tit_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" class="yo-absolute" data-aos="fade-up" decoding="async"> <div class="img-box img-box--01 yo-absolute" data-aos="fade"> <img src="./images/white_label_run_con04_img01_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--plus-green btn--jacket no"></a> <a class="btn btn--plus btn--plus-green btn--leg"></a> </div> <div class="img-box img-box--02 yo-absolute" data-aos="fade"> <img src="./images/white_label_run_con04_img02_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--plus-green btn--jacket"></a> <a class="btn btn--plus btn--plus-green btn--pants"></a> </div> <div class="img-box img-box--03 yo-absolute" data-aos="fade-left"> <img src="./images/white_label_run_con04_img03_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--plus-green btn--slvls no"></a> <a class="btn btn--plus btn--plus-green btn--tee"></a> </div> <div class="img-box img-box--04 yo-absolute yo-absolute--right" data-aos="fade-down"> <img src="./images/white_label_run_con04_img04_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--plus-green btn--tee"></a> </div> <div class="img-box img-box--05 yo-absolute" data-aos="fade-right"> <img src="./images/white_label_run_con04_img05_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> </div> </section>   </div>
+      </div>
+
+      <div class="display-small-only" style="text-align:center;">
+        <div class="promo-ct promo-ct_mo">    <section class="section section_kv"> <img src="./images/white_label_run_kv_mo_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <img src="./images/white_label_run_kv_text01_mo_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" class="yo-absolute" data-aos="fade-right" decoding="async"> <img src="./images/white_label_run_kv_text02_mo_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" class="yo-absolute w-960 yo-absolute--bottom" data-aos="fade-left" decoding="async"> </section> <section class="section section_con01"> <img src="./images/white_label_run_con01_bg_mo_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <div class="text-box yo-absolute" data-aos="fade-up"> <img src="./images/white_label_run_con01_text01_mo_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> </div> <div class="img-box yo-absolute"> <img src="./images/white_label_run_con01_img_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--jacket-left"></a> <a class="btn btn--plus btn--jacket-right"></a> <a class="btn btn--plus btn--pants"></a> <a class="btn btn--plus btn--shoes"></a> </div> <div class="text-box yo-absolute yo-absolute--bottom" data-aos="fade-up"> <img src="./images/white_label_run_con01_text02_mo_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> </div> </section> <section class="section section_con02"> <img src="./images/white_label_run_con02_bg_mo_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <img src="./images/white_label_run_con02_tit_mo_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" class="yo-absolute" data-aos="fade-up" decoding="async"> <div class="swiper-wrap swiper-con02 yo-absolute"> <div class="swiper youngone-swiper my-custom-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{'delay':4000,'disableOnInteraction':false,'reverseDirection':false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr" data-slide-to-clicked-slide="false"> <div class="swiper-wrapper">  <div class="swiper-slide swiper-slide--01"> <img src="./images/white_label_run_con02_slide_img01_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--hat"></a> <a class="btn btn--plus btn--tee"></a> <a class="btn btn--plus btn--shoes"></a> </div> <div class="swiper-slide swiper-slide--02"> <img src="./images/white_label_run_con02_slide_img02_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--jacket"></a> </div> <div class="swiper-slide swiper-slide--03"> <img src="./images/white_label_run_con02_slide_img03_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--leg no"></a> <a class="btn btn--plus btn--pants"></a> <a class="btn btn--plus btn--shoes"></a> </div>  </div>   </div> </div> <div class="img-box img-box--01 yo-absolute"> <img src="./images/white_label_run_con02_img01_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" data-aos="flip-left" class="" decoding="async"> </div> <div class="img-box img-box--04 yo-absolute yo-absolute--right"> <img src="./images/white_label_run_con02_img04_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> </div> <div class="img-box img-box--02 yo-absolute yo-absolute--bottom" data-aos="fade"> <img src="./images/white_label_run_con02_img02_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> </div> <div class="img-box img-box--03 yo-absolute yo-absolute--bottom" data-aos="fade-left"> <img src="./images/white_label_run_con02_img03_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> </div> </section> <section class="section section_con03"> <img src="./images/white_label_run_con03_bg_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <img src="./images/white_label_run_con03_tit_mo_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" class="yo-absolute" data-aos="fade-up" decoding="async"> <div class="swiper-wrap swiper-con03__slide swiper-con03__slide--top yo-absolute"> <div class="swiper youngone-swiper my-custom-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{'delay':4000,'disableOnInteraction':false,'reverseDirection':false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr" data-slide-to-clicked-slide="false"> <div class="swiper-wrapper">  <div class="swiper-slide swiper-slide--01"> <img src="./images/white_label_run_con03_slide_img01_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--jacket"></a> <a class="btn btn--plus btn--skirt no"></a> </div> <div class="swiper-slide swiper-slide--02"> <img src="./images/white_label_run_con03_slide_img02_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--jacket"></a> <a class="btn btn--plus btn--tee"></a> </div> <div class="swiper-slide swiper-slide--03"> <img src="./images/white_label_run_con03_slide_img03_mo_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--shoes-left"></a> <a class="btn btn--plus btn--shoes-right"></a> </div>  </div>   </div> </div> <div class="swiper-wrap swiper-con03__slide swiper-con03__slide--center yo-absolute yo-absolute--right"> <div class="swiper youngone-swiper my-custom-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{'delay':4000,'disableOnInteraction':false,'reverseDirection':false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr" data-slide-to-clicked-slide="false"> <div class="swiper-wrapper">  <div class="swiper-slide swiper-slide--01"> <img src="./images/white_label_run_con03_slide_img04_mo_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--slvls no"></a> </div> <div class="swiper-slide swiper-slide--02"> <img src="./images/white_label_run_con03_slide_img05_mo_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--slvls"></a> <a class="btn btn--plus btn--shoes"></a> </div>  </div>   </div> </div> <div class="swiper-wrap swiper-con03__slide swiper-con03__slide--bottom yo-absolute yo-absolute--bottom"> <div class="swiper youngone-swiper my-custom-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{'delay':4000,'disableOnInteraction':false,'reverseDirection':false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr" data-slide-to-clicked-slide="false"> <div class="swiper-wrapper">  <div class="swiper-slide swiper-slide--01"> <img src="./images/white_label_run_con03_slide_img06_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--plus-red btn--slvls"></a> </div> <div class="swiper-slide swiper-slide--02"> <img src="./images/white_label_run_con03_slide_img07_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--plus-red btn--tee"></a> <a class="btn btn--plus btn--plus-red btn--pants"></a> </div>  </div>   </div> </div> <a class="btn btn--plus btn--plus-red btn--pants"></a> </section> <section class="section section_con04"> <img src="./images/white_label_run_con04_bg_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <img src="./images/white_label_run_con04_tit_mo_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" class="yo-absolute" data-aos="fade-up" decoding="async"> <div class="swiper-wrap swiper-con04 yo-absolute"> <div class="swiper youngone-swiper my-custom-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="false" data-autoplay="{'delay':4000,'disableOnInteraction':false,'reverseDirection':false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr" data-slide-to-clicked-slide="false"> <div class="swiper-wrapper">  <div class="swiper-slide swiper-slide--01"> <img src="./images/white_label_run_con04_slide_img01_mo_260320_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--plus-green btn--slvls no"></a> <a class="btn btn--plus btn--plus-green btn--tee"></a> </div> <div class="swiper-slide swiper-slide--02"> <img src="./images/white_label_run_con04_slide_img02_mo_260325_v2.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--plus-green btn--tee"></a> </div>  </div>   </div> </div> <div class="img-box img-box--01 yo-absolute" data-aos="fade"> <img src="./images/white_label_run_con04_img01_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--plus-green btn--jacket no"></a> <a class="btn btn--plus btn--plus-green btn--leg"></a> </div> <div class="img-box img-box--02 yo-absolute" data-aos="fade"> <img src="./images/white_label_run_con04_img02_mo_260325_v1.webp" alt="RUN THE SEOUL RHYTHM" decoding="async"> <a class="btn btn--plus btn--plus-green btn--jacket"></a> <a class="btn btn--plus btn--plus-green btn--pants"></a> </div> </section>      </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./js/aos.js"></script>
+  <script src="./js/swiper-bundle.min.js"></script>
+  <script src="./js/promo.js"></script>
+  <script>
+    (function () {
+      function refreshAll() {
+        if (window.AOS) AOS.refresh();
+      }
+      window.addEventListener("load", refreshAll);
+      window.addEventListener("resize", refreshAll);
+    })();
+  </script>
+</body>
+</html>

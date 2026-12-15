@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>SPRING INTO SCHOOL</title>
+  <link rel="stylesheet" href="./css/common-swiper.css">
+  <link rel="stylesheet" href="./css/aos.css">
+  <link rel="stylesheet" href="./css/style.css">
+<!-- portfolio-embed-bridge -->
+<script>
+(function(){
+  if (window.parent === window) return;
+
+  var virtualScrollY = 0;
+  var virtualViewportH = 900;
+  var bootTime = Date.now();
+  var nativeGetBCR = Element.prototype.getBoundingClientRect;
+
+  var style = document.createElement('style');
+  style.textContent = [
+    'html,body{overflow:hidden!important;height:auto!important;min-height:0!important;}',
+    'html body .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .pc_sp .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .mb_sp .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .promo-ct_pc .sticky-tab.is-fixed .sticky-tab__container,',
+    'html body .promo-ct_mo .sticky-tab.is-fixed .sticky-tab__container{position:fixed!important;top:var(--embed-scroll-y,0px)!important;transition:none!important;}'
+  ].join('');
+  (document.head || document.documentElement).appendChild(style);
+
+  try {
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: function(){ return virtualScrollY; } });
+    Object.defineProperty(window, 'pageYOffset', { configurable: true, get: function(){ return virtualScrollY; } });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, get: function(){ return virtualViewportH; } });
+  } catch (e) {}
+
+  Element.prototype.getBoundingClientRect = function() {
+    var r = nativeGetBCR.call(this);
+    if (!virtualScrollY) return r;
+    if (typeof DOMRect === 'function') {
+      return new DOMRect(r.left, r.top - virtualScrollY, r.width, r.height);
+    }
+    return {
+      left: r.left, right: r.right, x: r.left,
+      top: r.top - virtualScrollY, bottom: r.bottom - virtualScrollY, y: r.top - virtualScrollY,
+      width: r.width, height: r.height
+    };
+  };
+
+  window.scrollTo = function(xOrOpts, y) {
+    var top = 0;
+    var behavior = 'auto';
+    if (typeof xOrOpts === 'object' && xOrOpts !== null) {
+      top = typeof xOrOpts.top === 'number' ? xOrOpts.top : 0;
+      if (xOrOpts.behavior === 'smooth') behavior = 'smooth';
+    } else if (typeof y === 'number') {
+      top = y;
+    }
+    if (top === 0 && (Date.now() - bootTime) < 1200) return;
+    try {
+      window.parent.postMessage({ type: 'PORTFOLIO_SCROLL_TO', top: Math.max(0, top), behavior: behavior }, '*');
+    } catch (e) {}
+  };
+
+  /* Direct smooth-scroll handler for sticky tabs & in-page anchor links */
+  document.addEventListener('click', function(e) {
+    var link = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!link) return;
+    var href = link.getAttribute('href');
+    if (!href || href.length < 2) return;
+    var targetId = href.substring(1);
+    var targetEl = document.getElementById(targetId);
+    if (!targetEl) return;
+    var rawRect = nativeGetBCR.call(targetEl);
+    if (rawRect.width === 0 && rawRect.height === 0) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var tabRoot = link.closest('.sticky-tab');
+    var tabH = 0;
+    if (tabRoot) {
+      var tabCont = tabRoot.querySelector('.sticky-tab__container');
+      tabH = tabCont ? tabCont.offsetHeight : tabRoot.offsetHeight;
+    }
+    var destTop = Math.max(0, Math.round(rawRect.top - tabH + 2));
+    try {
+      window.parent.postMessage({ type: 'PORTFOLIO_SCROLL_TO', top: destTop, behavior: 'smooth' }, '*');
+    } catch (err) {}
+  }, true);
+
+  function updateEmbedAOS() {
+    var nodes = document.querySelectorAll('[data-aos]');
+    if (!nodes.length) return;
+    var triggerLine = virtualScrollY + virtualViewportH * 0.94;
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!el.classList.contains('aos-init')) el.classList.add('aos-init');
+      if (el.classList.contains('aos-animate')) continue;
+      var rawRect = nativeGetBCR.call(el);
+      if (rawRect.width === 0 && rawRect.height === 0) continue;
+      if (rawRect.top <= triggerLine) {
+        el.classList.add('aos-animate');
+      }
+    }
+  }
+
+  window.addEventListener('message', function(e) {
+    var d = e && e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'PORTFOLIO_PARENT_SCROLL') {
+      var nextY = Math.max(0, Number(d.scrollY) || 0);
+      var nextH = Math.max(300, Number(d.viewportH) || 900);
+      virtualScrollY = nextY;
+      virtualViewportH = nextH;
+      document.documentElement.style.setProperty('--embed-scroll-y', Math.round(virtualScrollY) + 'px');
+      updateEmbedAOS();
+      window.dispatchEvent(new Event('scroll'));
+    }
+  });
+
+  function patchAOS() {
+    if (!window.AOS || window.AOS.__embedPatched) return;
+    window.AOS.init = function(opts) {
+      opts = opts || {};
+      if (document.body) {
+        document.body.setAttribute('data-aos-easing', opts.easing || 'ease');
+        document.body.setAttribute('data-aos-duration', String(opts.duration || 400));
+        document.body.setAttribute('data-aos-delay', String(opts.delay || 0));
+      }
+      document.querySelectorAll('[data-aos]').forEach(function(el) {
+        el.classList.add('aos-init');
+        el.classList.remove('aos-animate');
+      });
+      updateEmbedAOS();
+    };
+    window.AOS.refresh = updateEmbedAOS;
+    window.AOS.refreshHard = updateEmbedAOS;
+    window.AOS.__embedPatched = true;
+  }
+
+  var _aosVal = undefined;
+  try {
+    Object.defineProperty(window, 'AOS', {
+      configurable: true,
+      get: function() { return _aosVal; },
+      set: function(v) { _aosVal = v; patchAOS(); }
+    });
+  } catch (e) {}
+
+  var lastSentH = 0;
+  function sendHeight() {
+    var body = document.body;
+    var docEl = document.documentElement;
+    if (!body || !docEl) return;
+    var h = Math.max(body.scrollHeight, docEl.scrollHeight, body.offsetHeight);
+    if (h > 100 && Math.abs(h - lastSentH) > 2) {
+      lastSentH = h;
+      try { window.parent.postMessage({ type: 'PORTFOLIO_IFRAME_HEIGHT', height: h }, '*'); } catch (e) {}
+    }
+  }
+
+  window.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      try { window.parent.postMessage({ type: 'PORTFOLIO_CLOSE_MODAL' }, '*'); } catch (err) {}
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function() {
+    patchAOS();
+    sendHeight();
+    updateEmbedAOS();
+    if ('ResizeObserver' in window && document.body) {
+      new ResizeObserver(function() { sendHeight(); }).observe(document.body);
+    }
+    document.querySelectorAll('img').forEach(function(img) {
+      if (!img.complete) img.addEventListener('load', sendHeight, { once: true });
+    });
+  });
+
+  window.addEventListener('load', function() {
+    sendHeight();
+    updateEmbedAOS();
+    window.dispatchEvent(new Event('scroll'));
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); window.dispatchEvent(new Event('scroll')); }, 350);
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); }, 1000);
+  });
+
+  window.addEventListener('resize', function() {
+    lastSentH = 0;
+    setTimeout(function() { sendHeight(); updateEmbedAOS(); window.dispatchEvent(new Event('scroll')); }, 120);
+  });
+})();
+</script>
+</head>
+<body>
+  <main class="content-area" role="main">
+    <div class="board-view eventCategory">
+      <div class="display-small-up" style="text-align:center;">
+        <div class="promo-ct promo-ct_pc">      <section class="section section_kv"> <img src="./images/kids_school_look_kv_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <ul class="item"> <li class="item__list item__list--01 yo-absolute"> <img src="./images/kids_school_look_kv_item01_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> <li class="item__list item__list--02 yo-absolute"> <img src="./images/kids_school_look_kv_item02_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> <li class="item__list item__list--03 yo-absolute"> <img src="./images/kids_school_look_kv_item03_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> <li class="item__list item__list--04 yo-absolute"> <img src="./images/kids_school_look_kv_item04_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> <li class="item__list item__list--05 yo-absolute yo-absolute--bottom"> <img src="./images/kids_school_look_kv_item05_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> <li class="item__list item__list--06 yo-absolute yo-absolute--bottom"> <img src="./images/kids_school_look_kv_item06_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> <li class="item__list item__list--07 yo-absolute yo-absolute--bottom"> <img src="./images/kids_school_look_kv_item07_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> <li class="item__list item__list--08 yo-absolute yo-absolute--bottom"> <img src="./images/kids_school_look_kv_item08_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> </ul> </section> <div id="stickyPc"> <div class="sticky-tab" id="stickyTabPc"> <div class="sticky-tab-position"> <div class="sticky-tab__container"> <ul class="sticky-tab__list"> <li class=""> <a href="#sectionPc1" data-target="sectionPc1" class="sticky-tab__link"><span class="visually-hidden">FOR BOY</span></a> </li><li class=""> <a href="#sectionPc2" data-target="sectionPc2" class="sticky-tab__link"><span class="visually-hidden">FOR GIRL</span></a> </li> </ul> </div> </div> </div> </div> <div id="sectionPc1" class="stickyArea stickyArea--01"> <section class="section section_con01"> <img src="./images/kids_school_look_con01_bg_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <ul class="img-wrap yo-absolute"> <li class="img-wrap__list img-wrap__list--01"> <img src="./images/kids_school_look_con01_img01_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <a class="btn btn--plus btn--outer"></a> </li> <li class="img-wrap__list img-wrap__list--02"> <img src="./images/kids_school_look_con01_img02_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <a class="btn btn--plus btn--outer"></a> </li> </ul> </section> <section class="section section_con02"> <div class="tab_container tab_container--01" data-tab-container="" data-active-tab="2" role="tablist">  <div class="section tab_container" data-tab-container="" data-active-tab="2" role="tablist"> <ul class="tab__lnb" data-tab-lnb-scroll=""> <li class="tab__button tab__button--01" data-tab-button="0" aria-selected="false" data-active="false" role="tab"></li> <li class="tab__button tab__button--02" data-tab-button="1" aria-selected="false" data-active="false" role="tab"></li> <li class="tab__button tab__button--03" data-tab-button="2" aria-selected="true" data-active="true" role="tab"></li> </ul> </div>  <ul class="tab__cnt"> <li class="tab__content tab__content--01" data-tab-content="0" data-active="false" role="tabpanel"> <img src="./images/kids_school_look_con02_cont01_bg_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async">  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--top"></a> <a class="btn btn--link btn--pants"></a> <a class="btn btn--link btn--bag"></a> <a class="btn btn--link btn--shoes"></a>  </li> <li class="tab__content tab__content--02" data-tab-content="1" data-active="false" role="tabpanel"> <img src="./images/kids_school_look_con02_cont02_bg_260227_v2.webp" alt="SPRING INTO SCHOOL" decoding="async">  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--set"></a> <a class="btn btn--link btn--bag"></a> <a class="btn btn--link btn--shoes"></a>  </li> <li class="tab__content tab__content--03" data-tab-content="2" data-active="true" role="tabpanel"> <img src="./images/kids_school_look_con02_cont03_bg_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async">  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--top"></a> <a class="btn btn--link btn--pants"></a> <a class="btn btn--link btn--bag"></a> <a class="btn btn--link btn--shoes"></a> <a class="btn btn--plus btn--model-outer"></a>  </li> </ul> </div> </section> </div> <div id="sectionPc2" class="stickyArea stickyArea--02"> <section class="section section_con03"> <img src="./images/kids_school_look_con03_bg_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <div class="swiper-wrap con03-model-swiper yo-absolute"> <div class="swiper youngone-swiper my-custom-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="auto" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="slide" data-speed="500" dir="ltr" data-slide-to-clicked-slide="false"> <div class="swiper-wrapper">  <div class="swiper-slide swiper-slide--01"> <img src="./images/kids_school_look_con03_slide_img01_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <a class="btn btn--plus btn--outer-pink"></a> <a class="btn btn--plus btn--outer-blue"></a> </div> <div class="swiper-slide swiper-slide--02"> <img src="./images/kids_school_look_con03_slide_img02_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <a class="btn btn--plus btn--outer"></a> <a class="btn btn--plus btn--pants"></a> </div> <div class="swiper-slide swiper-slide--03"> <img src="./images/kids_school_look_con03_slide_img03_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <a class="btn btn--plus btn--outer"></a> <a class="btn btn--plus btn--pants"></a> </div> <div class="swiper-slide swiper-slide--04"> <img src="./images/kids_school_look_con03_slide_img04_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <a class="btn btn--plus btn--outer"></a> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> </div> </section> <section class="section section_con04"> <div class="tab_container tab_container--02" data-tab-container="" data-active-tab="1" role="tablist">  <div class="section tab_container" data-tab-container="" data-active-tab="1" role="tablist"> <ul class="tab__lnb" data-tab-lnb-scroll=""> <li class="tab__button tab__button--01" data-tab-button="0" aria-selected="false" data-active="false" role="tab"></li> <li class="tab__button tab__button--02" data-tab-button="1" aria-selected="true" data-active="true" role="tab"></li> <li class="tab__button tab__button--03" data-tab-button="2" aria-selected="false" data-active="false" role="tab"></li> <li class="tab__button tab__button--04" data-tab-button="3" aria-selected="false" data-active="false" role="tab"></li> </ul> </div>  <ul class="tab__cnt"> <li class="tab__content tab__content--01" data-tab-content="0" data-active="false" role="tabpanel"> <img src="./images/kids_school_look_con04_cont01_bg_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async">  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--set"></a> <a class="btn btn--link btn--bag"></a> <a class="btn btn--link btn--shoes"></a>  </li> <li class="tab__content tab__content--02" data-tab-content="1" data-active="true" role="tabpanel"> <img src="./images/kids_school_look_con04_cont02_bg_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async">  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--top"></a> <a class="btn btn--link btn--pants"></a> <a class="btn btn--link btn--shoes"></a> <a class="btn btn--plus btn--model-outer"></a> <a class="btn btn--plus btn--model-shoes"></a>  </li> <li class="tab__content tab__content--03" data-tab-content="2" data-active="false" role="tabpanel"> <img src="./images/kids_school_look_con04_cont03_bg_260227_v2.webp" alt="SPRING INTO SCHOOL" decoding="async">  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--top"></a> <a class="btn btn--link btn--pants"></a> <a class="btn btn--link btn--shoes"></a>  </li> <li class="tab__content tab__content--04" data-tab-content="3" data-active="false" role="tabpanel"> <img src="./images/kids_school_look_con04_cont04_bg_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async">  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--top"></a> <a class="btn btn--link btn--pants"></a> <a class="btn btn--link btn--bag"></a> <a class="btn btn--link btn--shoes"></a>  </li> </ul> </div> </section> </div> <div id="stickyEndPc"></div>   </div>
+      </div>
+
+      <div class="display-small-only" style="text-align:center;">
+        <div class="promo-ct promo-ct_mo">    <section class="section section_kv"> <img src="./images/kids_school_look_kv_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <ul class="item"> <li class="item__list item__list--01 yo-absolute"> <img src="./images/kids_school_look_kv_item01_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> <li class="item__list item__list--02 yo-absolute"> <img src="./images/kids_school_look_kv_item02_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> <li class="item__list item__list--03 yo-absolute"> <img src="./images/kids_school_look_kv_item03_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> <li class="item__list item__list--04 yo-absolute"> <img src="./images/kids_school_look_kv_item04_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> <li class="item__list item__list--05 yo-absolute yo-absolute--bottom"> <img src="./images/kids_school_look_kv_item05_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> <li class="item__list item__list--06 yo-absolute yo-absolute--bottom"> <img src="./images/kids_school_look_kv_item06_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> <li class="item__list item__list--07 yo-absolute yo-absolute--bottom"> <img src="./images/kids_school_look_kv_item07_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> <li class="item__list item__list--08 yo-absolute yo-absolute--bottom"> <img src="./images/kids_school_look_kv_item08_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> </li> </ul> </section> <div id="stickyMb"> <div class="sticky-tab" id="stickyTabMb"> <div class="sticky-tab-position"> <div class="sticky-tab__container"> <ul class="sticky-tab__list"> <li class=""> <a href="#sectionMb1" data-target="sectionMb1" class="sticky-tab__link"><span class="visually-hidden">FOR BOY</span></a> </li><li class=""> <a href="#sectionMb2" data-target="sectionMb2" class="sticky-tab__link"><span class="visually-hidden">FOR GIRL</span></a> </li> </ul> </div> </div> </div> </div> <div id="sectionMb1" class="stickyArea stickyArea--01"> <section class="section section_con01"> <img src="./images/kids_school_look_con01_bg_mo_260227_v2.webp" alt="SPRING INTO SCHOOL" decoding="async"> <div class="swiper-wrap con01-model-swiper yo-absolute"> <div class="swiper youngone-swiper my-custom-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="fade" data-speed="500" dir="ltr" data-slide-to-clicked-slide="false"> <div class="swiper-wrapper">  <div class="swiper-slide swiper-slide--01"> <img src="./images/kids_school_look_con01_slide_img01_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <a class="btn btn--plus btn--outer"></a> </div> <div class="swiper-slide swiper-slide--02"> <img src="./images/kids_school_look_con01_slide_img02_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <a class="btn btn--plus btn--outer"></a> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> </div> </section> <section class="section section_con02"> <div class="tab_container tab_container--01" data-tab-container="" data-active-tab="0" role="tablist">  <div class="section tab_container" data-tab-container="" data-active-tab="0" role="tablist"> <ul class="tab__lnb" data-tab-lnb-scroll=""> <li class="tab__button tab__button--01" data-tab-button="0" aria-selected="false" data-active="true" role="tab"></li> <li class="tab__button tab__button--02" data-tab-button="1" aria-selected="false" data-active="false" role="tab"></li> <li class="tab__button tab__button--03" data-tab-button="2" aria-selected="false" data-active="false" role="tab"></li> </ul> </div>  <ul class="tab__cnt"> <li class="tab__content tab__content--01" data-tab-content="0" data-active="true" role="tabpanel"> <img src="./images/kids_school_look_con02_cont01_bg_mo_260227_v2.webp" alt="SPRING INTO SCHOOL" decoding="async">  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--top"></a> <a class="btn btn--link btn--pants"></a> <a class="btn btn--link btn--bag"></a> <a class="btn btn--link btn--shoes"></a>  </li> <li class="tab__content tab__content--02" data-tab-content="1" data-active="false" role="tabpanel"> <img src="./images/kids_school_look_con02_cont02_bg_mo_260227_v2.webp" alt="SPRING INTO SCHOOL" decoding="async">  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--set"></a> <a class="btn btn--link btn--bag"></a> <a class="btn btn--link btn--shoes"></a>  </li> <li class="tab__content tab__content--03" data-tab-content="2" data-active="false" role="tabpanel"> <img src="./images/kids_school_look_con02_cont03_bg_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async">  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--top"></a> <a class="btn btn--link btn--pants"></a> <a class="btn btn--link btn--bag"></a> <a class="btn btn--link btn--shoes"></a> <a class="btn btn--plus btn--model-outer"></a>  </li> </ul> </div> </section> </div> <div id="sectionMb2" class="stickyArea stickyArea--02"> <section class="section section_con03"> <img src="./images/kids_school_look_con03_bg_mo_260227_v2.webp" alt="SPRING INTO SCHOOL" decoding="async"> <div class="swiper-wrap con03-model-swiper yo-absolute"> <div class="swiper youngone-swiper my-custom-swiper" data-direction="horizontal" data-space-between="0" data-slides-per-view="1" data-navigation="false" data-centered-slides="false" data-pagination="{&#39;clickable&#39;:true,&#39;type&#39;:&#39;bullets&#39;}" data-autoplay="{&#39;delay&#39;:4000,&#39;disableOnInteraction&#39;:false,&#39;reverseDirection&#39;:false}" data-loop="true" data-allow-touch-move="true" data-effect="fade" data-speed="500" dir="ltr" data-slide-to-clicked-slide="false"> <div class="swiper-wrapper">  <div class="swiper-slide swiper-slide--01"> <img src="./images/kids_school_look_con03_slide_img01_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <a class="btn btn--plus btn--outer-pink"></a> <a class="btn btn--plus btn--outer-blue"></a> </div> <div class="swiper-slide swiper-slide--02"> <img src="./images/kids_school_look_con03_slide_img02_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <a class="btn btn--plus btn--outer"></a> <a class="btn btn--plus btn--pants"></a> </div> <div class="swiper-slide swiper-slide--03"> <img src="./images/kids_school_look_con03_slide_img03_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <a class="btn btn--plus btn--outer"></a> <a class="btn btn--plus btn--pants"></a> </div> <div class="swiper-slide swiper-slide--04"> <img src="./images/kids_school_look_con03_slide_img04_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async"> <a class="btn btn--plus btn--outer"></a> </div>  </div>  <div class="swiper-pagination-wrap"> <div class="swiper-pagination"></div> </div> </div> </div> </section> <section class="section section_con04"> <div class="tab_container tab_container--02" data-tab-container="" data-active-tab="0" role="tablist">  <div class="section tab_container" data-tab-container="" data-active-tab="0" role="tablist"> <ul class="tab__lnb" data-tab-lnb-scroll=""> <li class="tab__button tab__button--01" data-tab-button="0" aria-selected="false" data-active="true" role="tab"></li> <li class="tab__button tab__button--02" data-tab-button="1" aria-selected="false" data-active="false" role="tab"></li> <li class="tab__button tab__button--03" data-tab-button="2" aria-selected="false" data-active="false" role="tab"></li> <li class="tab__button tab__button--04" data-tab-button="3" aria-selected="false" data-active="false" role="tab"></li> </ul> </div>  <ul class="tab__cnt"> <li class="tab__content tab__content--01" data-tab-content="0" data-active="true" role="tabpanel"> <img src="./images/kids_school_look_con03_cont01_bg_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async">  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--set"></a> <a class="btn btn--link btn--bag"></a> <a class="btn btn--link btn--shoes"></a>  </li> <li class="tab__content tab__content--02" data-tab-content="1" data-active="false" role="tabpanel"> <img src="./images/kids_school_look_con03_cont02_bg_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async">  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--top"></a> <a class="btn btn--link btn--pants"></a> <a class="btn btn--link btn--shoes"></a> <a class="btn btn--plus btn--model-outer"></a> <a class="btn btn--plus btn--model-shoes"></a>  </li> <li class="tab__content tab__content--03" data-tab-content="2" data-active="false" role="tabpanel"> <img src="./images/kids_school_look_con03_cont03_bg_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async">  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--top"></a> <a class="btn btn--link btn--pants"></a> <a class="btn btn--link btn--shoes"></a>  </li> <li class="tab__content tab__content--04" data-tab-content="3" data-active="false" role="tabpanel"> <img src="./images/kids_school_look_con03_cont04_bg_mo_260227_v1.webp" alt="SPRING INTO SCHOOL" decoding="async">  <a class="btn btn--link btn--outer"></a> <a class="btn btn--link btn--top"></a> <a class="btn btn--link btn--pants"></a> <a class="btn btn--link btn--bag"></a> <a class="btn btn--link btn--shoes"></a>  </li> </ul> </div> </section> </div> <div id="stickyEndMb"></div>      </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./js/aos.js"></script>
+  <script src="./js/swiper-bundle.min.js"></script>
+  <script src="./js/promo.js"></script>
+  <script>
+    (function () {
+      function refreshAll() {
+        if (window.AOS) AOS.refresh();
+        if (window.__stickyTabs) {
+          window.__stickyTabs.forEach(function (st) {
+            if (st && typeof st.updateHeights === "function") st.updateHeights();
+            if (st && typeof st.update === "function") st.update();
+          });
+        }
+      }
+      window.addEventListener("load", refreshAll);
+      window.addEventListener("resize", refreshAll);
+    })();
+  </script>
+</body>
+</html>

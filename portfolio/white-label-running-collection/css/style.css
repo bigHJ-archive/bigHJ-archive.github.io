@@ -1,0 +1,97 @@
+@charset "UTF-8";
+
+/* North Face Base Reset (from common-54.css) */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+html {
+  font-size: 16px;
+  font-family: "Poppins", "Spoqa Han Sans Neo", "Pretendard", "Helvetica Neue", "맑은 고딕", Dotum, sans-serif;
+  line-height: 1.15;
+  -webkit-text-size-adjust: 100%;
+  -ms-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: #ffffff;
+  color: #444444;
+}
+body {
+  margin: 0;
+  padding: 0;
+  min-width: 320px;
+  font-size: 14px;
+  color: #000000;
+  line-height: 1.2;
+  letter-spacing: -0.6px;
+  background: #ffffff;
+  -webkit-tap-highlight-color: transparent;
+}
+ul, ol, li {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+p, figure, h1, h2, h3, h4, h5, h6 {
+  margin: 0;
+}
+img, svg, video {
+  vertical-align: middle;
+  max-width: 100%;
+  height: auto;
+  box-sizing: border-box;
+}
+img {
+  border: 0;
+}
+video {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+button {
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  outline: none;
+}
+a {
+  background: transparent;
+  text-decoration: none;
+}
+a:not([href]) {
+  cursor: default !important;
+}
+.visually-hidden, .blind, .sr-only {
+  border: 0 !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  height: 1px !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  position: absolute !important;
+  white-space: nowrap !important;
+  width: 1px !important;
+}
+
+/* Responsive Breakpoints (PC >= 768px / MO <= 767px) */
+@media (min-width: 768px) {
+  .display-small-only {
+    display: none !important;
+  }
+}
+@media (max-width: 767px) {
+  .display-small-up {
+    display: none !important;
+  }
+}
+
+/* PC Promotion Styles */
+:root{--ct-font-family-sans-main: "Pretendard";--ct-font-family-sans-fallback: -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;--ct-font-family-base-sans: var(--ct-font-family-sans-main), var(--ct-font-family-sans-fallback);--ct-font-family-serif-main: "Noto Serif KR";--ct-font-family-serif-fallback: "Times New Roman", "Apple Myungjo", "Batang", Georgia, serif;--ct-font-family-base-serif: var(--ct-font-family-serif-main), var(--ct-font-family-serif-fallback)}.promo-ct{font-family:var(--ct-font-family-base-sans)}.promo-ct :where(*){box-sizing:border-box}.promo-ct :where(h1,h2,h3,h4,h5,h6,p,dd){margin:0;padding:0;font-size:inherit;font-weight:inherit;line-height:inherit}.promo-ct :where(ul,ol){list-style:none}.promo-ct :where(table){width:100%;border-collapse:collapse;border-spacing:0}.promo-ct :where(sup){font-weight:inherit}.promo-ct :where(a,button){cursor:pointer;text-decoration:none;background-color:transparent;border:none;padding:0;font:inherit;color:inherit}.promo-ct :where(strong,em,b,i){font-weight:inherit;font-style:normal}.promo-ct :where(img,video,iframe){max-width:100%;height:auto;vertical-align:top;border:0}.promo-ct :where(video){outline:none;mask-image:radial-gradient(circle,#fff,#000);backface-visibility:hidden}.promo-ct :where(video:focus-visible){outline:2px solid var(-webkit-focus-ring-color, --focus-ring-color)}.promo-ct :where(.pc-only){display:block}.promo-ct :where(.mo-only){display:none}.promo-ct.promo-ct--mo :where(.pc-only),.promo-ct.promo-ct_mo :where(.pc-only){display:none}.promo-ct.promo-ct--mo :where(.mo-only),.promo-ct.promo-ct_mo :where(.mo-only){display:block}.promo-ct.promo-ct--pc :where(.mo-only),.promo-ct.promo-ct_pc :where(.mo-only){display:none}.promo-ct.promo-ct--pc :where(.pc-only),.promo-ct.promo-ct_pc :where(.pc-only){display:block}.promo-ct section{position:relative;overflow:hidden}.promo-ct map area{outline-color:transparent}.promo-ct img{width:100%}.promo-ct .video_sp{position:relative;overflow:hidden;height:0}.promo-ct .video_sp video{position:absolute;width:100%;top:50%;left:50%;transform:translate(-50%,-50%)}.promo-ct_pc{max-width:1920px;margin:0 auto}.promo-ct_pc .yo-absolute{position:absolute;top:0;left:0;width:100%}.promo-ct_pc .yo-absolute--right{left:auto;right:0}.promo-ct_pc .yo-absolute--bottom{top:auto;bottom:0}.promo-ct_pc .img-box{width:50%}.promo-ct_pc .btn{position:absolute;height:0}.promo-ct_pc .section_con01 .btn-wrap .btn--outer{left:0;bottom:0;margin-left:5.2083333333%;margin-bottom:9.6354166667%;width:33.8541666667%;padding-top:1.875%}.promo-ct_pc .section_con02 .btn-wrap .btn{right:0;top:0;margin-right:8.75%;width:23.8020833333%;padding-top:12.3958333333%}.promo-ct_pc .section_con02 .btn-wrap .btn--top{margin-top:8.75%}.promo-ct_pc .section_con02 .btn-wrap .btn--bottom{margin-top:31.7708333333%}.promo-ct_pc .section_con02 .btn-wrap .btn--shoes{inset:auto auto 0 0;width:24.7916666667%;padding-top:7.1354166667%;margin-left:6.6145833333%;margin-bottom:11.9791666667%}.promo-ct_pc .section_con03 .btn-wrap .btn{left:0;top:0;width:34.375%;padding-top:10.5729166667%}.promo-ct_pc .section_con03 .btn-wrap .btn--outer{margin-top:9.375%;margin-left:5.2083333333%}.promo-ct_pc .section_con03 .btn-wrap .btn--shoes{inset:auto 0 0 auto;margin-right:13.28125%;margin-bottom:6.5104166667%;padding-top:7.3958333333%}.promo-ct_pc .section_slide .swiper--slide-list{margin-top:6.25%;margin-left:12.1354166667%}.promo-ct_pc .section_slide .swiper-slide{width:27.0833333333%}.promo-ct_pc .section_slide .swiper-slide+.swiper-slide{margin-right:3.3333333333%}
+
+
+/* Mobile Promotion Styles */
+.promo-ct_mo .yo-absolute{position:absolute;top:0;left:0;width:100%}.promo-ct_mo .yo-absolute--right{left:auto;right:0}.promo-ct_mo .yo-absolute--bottom{top:auto;bottom:0}.promo-ct_mo .btn{position:absolute;height:0;margin-left:8%}.promo-ct_mo .section_con01 .btn-wrap .btn--outer{left:0;top:0;margin-top:173.2%;width:80.4%;padding-top:27.6%}.promo-ct_mo .section_con02 .btn-wrap .btn{left:0;bottom:0;width:83.0666666667%;padding-top:35.0666666667%}.promo-ct_mo .section_con02 .btn-wrap .btn--top{margin-bottom:110.9333333333%;padding-top:36.6666666667%}.promo-ct_mo .section_con02 .btn-wrap .btn--bottom{margin-bottom:60%}.promo-ct_mo .section_con02 .btn-wrap .btn--shoes{margin-bottom:16%;padding-top:28.4%}.promo-ct_mo .section_con03 .btn-wrap .btn{left:0;top:0;width:83.0666666667%;padding-top:25.8666666667%}.promo-ct_mo .section_con03 .btn-wrap .btn--outer{margin-top:15.8666666667%}.promo-ct_mo .section_con03 .btn-wrap .btn--shoes{margin-top:160%;width:71.4666666667%;padding-top:25.3333333333%}.promo-ct_mo .section_slide .swiper--slide-list{margin-top:43.2%}.promo-ct_mo .section_slide .swiper-slide{width:69.3333333333%;left:clamp(20.8333333333px,0px + 6.5104166667vw,50px)}.promo-ct_mo .section_slide .swiper-slide+.swiper-slide{margin-right:8.5333333333%}
